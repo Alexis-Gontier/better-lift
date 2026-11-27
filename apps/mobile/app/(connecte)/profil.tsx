@@ -9,7 +9,6 @@ import { FileEnvoi } from "@/components/file-envoi";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Icon } from "@/components/ui/icon";
-import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { authClient } from "@/lib/auth-client";
@@ -25,8 +24,8 @@ import { useVibrations } from "@/lib/vibrations";
 const THEMES: Record<ChoixTheme, string> = { systeme: "Système", sombre: "Sombre", clair: "Clair" };
 
 /**
- * Le Profil, au minimum : ce qui sert en salle — thème, repos par défaut
- * (sur le compte), vibrations — et la déconnexion. Le bilan, l'objectif et
+ * Le Profil, au minimum : le compte en tête, puis ce qui sert en salle — thème, repos par
+ * défaut (sur le compte), vibrations — et la déconnexion. Le bilan, l'objectif et
  * l'export vivent sur le web. Une séance pas encore envoyée passe avant tout.
  */
 export default function Profil() {
@@ -90,15 +89,34 @@ export default function Profil() {
   return (
     <Ecran className="flex-1 bg-background" edges={["top"]}>
       <TitreOnglet titre="Profil" />
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
+      <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
+        {/* Le compte, comme l'en-tête d'un profil : l'initiale en rond, l'adresse. */}
+        <View className="flex-row items-center gap-4">
+          <View className="size-16 items-center justify-center rounded-full bg-secondary">
+            <Text className="font-bold text-2xl">
+              {(session?.user.email ?? "?").charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="font-bold text-base" numberOfLines={1}>
+              {session?.user.email ?? "—"}
+            </Text>
+            <Text className="text-muted-foreground text-sm">
+              Version {Constants.expoConfig?.version ?? "—"}
+            </Text>
+          </View>
+        </View>
+
         {/* Rien en attente : la section n'existe pas. */}
         <FileEnvoi />
 
-        <View className="overflow-hidden rounded-lg border border-border">
+        <View className="gap-1">
+          <Text className="pb-1 font-bold text-xl" accessibilityRole="header">
+            Réglages
+          </Text>
           <Ligne libelle="Thème" onPress={choisirTheme}>
             <Text className="text-muted-foreground">{THEMES[theme]}</Text>
           </Ligne>
-          <Separator />
           <Ligne
             libelle="Repos par défaut"
             detail="Pour les exercices sans repos propre."
@@ -109,7 +127,6 @@ export default function Profil() {
               {prefs.reposDefautSec ? libelleRepos(prefs.reposDefautSec) : "Aucun"}
             </Text>
           </Ligne>
-          <Separator />
           <Ligne libelle="Vibrations" detail="Série validée, fin du repos.">
             <Switch
               value={vibrations}
@@ -117,22 +134,13 @@ export default function Profil() {
               accessibilityLabel="Vibrations"
               trackColorOnClassName="accent-primary"
               trackColorOffClassName="accent-input"
-              thumbColorClassName="accent-background"
+              thumbColorClassName="accent-foreground"
             />
           </Ligne>
         </View>
 
-        <View className="gap-0.5 px-1">
-          <Text className="text-muted-foreground text-sm" numberOfLines={1}>
-            {session?.user.email ?? "—"}
-          </Text>
-          <Text className="text-muted-foreground text-sm">
-            Version {Constants.expoConfig?.version ?? "—"}
-          </Text>
-        </View>
-
-        <Button variant="outline" className="h-12" onPress={confirmer}>
-          <Text className="text-destructive">Se déconnecter</Text>
+        <Button variant="secondary" className="h-12 rounded-full" onPress={confirmer}>
+          <Text className="font-semibold text-base text-destructive">Se déconnecter</Text>
         </Button>
       </ScrollView>
     </Ecran>
@@ -156,19 +164,19 @@ function Ligne({
   const contenu = (
     <>
       <View className="flex-1 gap-0.5">
-        <Text className="font-medium">{libelle}</Text>
+        <Text className="font-semibold text-base">{libelle}</Text>
         {detail ? <Text className="text-muted-foreground text-sm">{detail}</Text> : null}
       </View>
       {children}
-      {onPress ? <Icon as={ChevronRight} className="size-4.5 text-muted-foreground" /> : null}
+      {onPress ? <Icon as={ChevronRight} className="size-5 text-muted-foreground" /> : null}
     </>
   );
-  const classe = "min-h-14 flex-row items-center gap-3 px-4 py-3";
+  const classe = "min-h-16 flex-row items-center gap-3 py-2";
   return onPress ? (
     <Pressable
       onPress={onPress}
       disabled={inactif}
-      className={cn(classe, "active:bg-accent", inactif && "opacity-50")}
+      className={cn(classe, "active:opacity-60", inactif && "opacity-50")}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactif }}
     >

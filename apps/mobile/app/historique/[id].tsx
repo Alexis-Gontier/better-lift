@@ -11,18 +11,22 @@ import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ChevronLeft,
+  ChevronRight,
   Dumbbell,
   EllipsisVertical,
   ListChecks,
+  PersonStanding,
   Trash2,
   Trophy,
 } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { CarteMuscles } from "@/components/routine/carte-muscles";
 import { etiquettes } from "@/components/seance/carte-exercice";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useConfirmer, useFeuille, useInformer } from "@/lib/confirmation";
@@ -33,12 +37,14 @@ import { SYSTEME_UNITES } from "@/lib/unites";
 import { cn } from "@/lib/utils";
 
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const BOUTON_ROND =
+  "size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent";
 const charge = (kg: number | null) => (kg === null ? "—" : formaterCharge(kg, SYSTEME_UNITES));
 
 /**
- * Une séance passée, en lecture, comme le détail du web : ses chiffres,
- * les muscles travaillés, chaque exercice et ses séries face à la dernière fois, la note. Le
- * menu ⋮ mène à la routine d'origine ou supprime la séance ; elle ne se corrige pas.
+ * Une séance passée, en lecture : son nom en titre, ses chiffres, la note, chaque exercice
+ * et ses séries face à la dernière fois. Les muscles s'ouvrent en feuille depuis l'en-tête ;
+ * le menu ⋮ mène à la routine d'origine ou supprime la séance ; elle ne se corrige pas.
  */
 export default function PageSeancePassee() {
   const router = useRouter();
@@ -49,6 +55,9 @@ export default function PageSeancePassee() {
   const confirmer = useConfirmer();
   const informer = useInformer();
   const seance = requete.data;
+  const [muscles, setMuscles] = useState(false);
+  // Les muscles des exercices faits, comme l'en-tête de la séance.
+  const faits = seance?.exercices.filter((e) => e.series.some((s) => s.faite)) ?? [];
 
   const demanderSuppression = (s: SeanceDetail) => {
     // Hors ligne, l'appel se mettrait en pause sans rien dire : on le dit tout de suite.
@@ -93,29 +102,38 @@ export default function PageSeancePassee() {
     });
 
   const entete = (
-    <View className="h-14 flex-row items-center gap-1 px-2">
+    <View className="h-14 flex-row items-center px-2">
       <Button
         variant="ghost"
         size="icon"
-        className="size-12"
+        className={BOUTON_ROND}
         onPress={() => router.back()}
         accessibilityLabel="Retour"
       >
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
-      <Text className="flex-1 font-semibold text-xl" accessibilityRole="header" numberOfLines={1}>
-        {seance?.nom ?? "Séance"}
-      </Text>
+      <View className="flex-1" />
+      {seance && faits.length > 0 ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={BOUTON_ROND}
+          onPress={() => setMuscles(true)}
+          accessibilityLabel="Muscles travaillés"
+        >
+          <Icon as={PersonStanding} className="size-6 text-foreground" />
+        </Button>
+      ) : null}
       {seance ? (
         <Button
           variant="ghost"
           size="icon"
-          className="size-12"
+          className={BOUTON_ROND}
           onPress={() => menu(seance)}
           disabled={supprimer.isPending}
           accessibilityLabel="Actions de la séance"
         >
-          <Icon as={EllipsisVertical} className="size-5 text-muted-foreground" />
+          <Icon as={EllipsisVertical} className="size-6 text-foreground" />
         </Button>
       ) : null}
     </View>
@@ -137,44 +155,57 @@ export default function PageSeancePassee() {
 
     const exercices = seance.exercices;
     return (
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
-        <Text className="text-muted-foreground">
-          {majuscule(formatJourSemaine(seance.debut, FUSEAU, true))} à{" "}
-          {formatHeure(seance.debut, FUSEAU)}
-        </Text>
+      <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
+        <View className="gap-5 pt-2">
+          <View className="gap-1">
+            <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
+              {seance.nom}
+            </Text>
+            <Text className="text-muted-foreground">
+              {majuscule(formatJourSemaine(seance.debut, FUSEAU, true))} à{" "}
+              {formatHeure(seance.debut, FUSEAU)}
+            </Text>
+          </View>
 
-        <View className="flex-row rounded-lg border border-border">
-          <Chiffre libelle="Durée" valeur={libelleMinutes(seance.debut, seance.fin)} />
-          <Chiffre
-            libelle="Volume"
-            valeur={formaterCharge(Math.round(seance.volumeKg), SYSTEME_UNITES)}
-          />
-          <Chiffre libelle="Séries faites" valeur={String(seance.seriesFaites)} />
-          <Chiffre libelle="Records" valeur={String(seance.nbRecords)} />
+          <View className="flex-row">
+            <Chiffre libelle="Durée" valeur={libelleMinutes(seance.debut, seance.fin)} />
+            <Chiffre
+              libelle="Volume"
+              valeur={formaterCharge(Math.round(seance.volumeKg), SYSTEME_UNITES)}
+            />
+            <Chiffre libelle="Séries faites" valeur={String(seance.seriesFaites)} />
+            <Chiffre
+              libelle="Records"
+              valeur={String(seance.nbRecords)}
+              record={seance.nbRecords > 0}
+            />
+          </View>
         </View>
 
-        {/* Les muscles des exercices faits, comme l'en-tête de la séance. */}
-        <CarteMuscles exercices={exercices.filter((e) => e.series.some((s) => s.faite))} />
-
-        {exercices.length === 0 ? (
-          <Text className="text-muted-foreground">Aucun exercice.</Text>
-        ) : null}
-        {exercices.map((e, i) => (
-          <ExerciceFait
-            key={`${e.slug}-${i}`}
-            exercice={e}
-            lettre={groupeDe(exercices, i)?.lettre ?? null}
-          />
-        ))}
-
         {seance.note ? (
-          <View className="gap-1 rounded-lg border border-border p-4">
-            <Text className="font-medium" accessibilityRole="header">
+          <View className="gap-2">
+            <Text className="font-bold text-xl" accessibilityRole="header">
               Note
             </Text>
             <Text className="text-muted-foreground">{seance.note}</Text>
           </View>
         ) : null}
+
+        <View className="gap-6">
+          <Text className="font-bold text-xl" accessibilityRole="header">
+            Exercices
+          </Text>
+          {exercices.length === 0 ? (
+            <Text className="text-muted-foreground">Aucun exercice.</Text>
+          ) : null}
+          {exercices.map((e, i) => (
+            <ExerciceFait
+              key={`${e.slug}-${i}`}
+              exercice={e}
+              lettre={groupeDe(exercices, i)?.lettre ?? null}
+            />
+          ))}
+        </View>
       </ScrollView>
     );
   };
@@ -183,17 +214,36 @@ export default function PageSeancePassee() {
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       {entete}
       {corps()}
+      <FeuilleBasse visible={muscles} onFermer={() => setMuscles(false)}>
+        <View className="gap-3 px-2 pb-2">
+          <Text className="font-semibold text-lg" accessibilityRole="header">
+            Muscles travaillés
+          </Text>
+          <CarteMuscles exercices={faits} nu />
+        </View>
+      </FeuilleBasse>
     </Ecran>
   );
 }
 
-function Chiffre({ libelle, valeur }: { libelle: string; valeur: string }) {
+function Chiffre({
+  libelle,
+  valeur,
+  record = false,
+}: {
+  libelle: string;
+  valeur: string;
+  record?: boolean;
+}) {
   return (
-    <View className="flex-1 items-center gap-0.5 py-3">
+    <View className="flex-1 gap-0.5">
       <Text className="text-muted-foreground text-xs" numberOfLines={1}>
         {libelle}
       </Text>
-      <Text className="font-semibold text-lg tabular-nums" numberOfLines={1}>
+      <Text
+        className={cn("font-semibold text-lg tabular-nums", record && "text-record")}
+        numberOfLines={1}
+      >
         {valeur}
       </Text>
     </View>
@@ -223,33 +273,33 @@ function ExerciceFait({
   const records = exercice.series.filter((s) => s.records.length > 0).length;
   const sousTitre = [lettre && `Superset ${lettre}`, exercice.note].filter(Boolean).join(" · ");
   return (
-    <View className="overflow-hidden rounded-lg border border-border bg-background">
+    <View className="gap-2">
       <Pressable
         onPress={() =>
           router.push({ pathname: "/exercice/[slug]", params: { slug: exercice.slug } })
         }
         accessibilityRole="button"
         accessibilityHint="Ouvre la page de l'exercice"
-        className="min-h-16 flex-row items-center gap-3 px-3 py-3 active:bg-accent"
+        className="min-h-16 flex-row items-center gap-4 active:opacity-60"
       >
         {exercice.image ? (
           // Fond blanc : les images du catalogue sont détourées sur blanc.
-          <View className="size-12 overflow-hidden rounded-md bg-white">
+          <View className="size-14 overflow-hidden rounded-lg bg-white">
             <Image
               source={{ uri: exercice.image }}
-              style={{ width: 48, height: 48 }}
+              style={{ width: 56, height: 56 }}
               contentFit="cover"
               cachePolicy="disk"
               autoplay={false}
             />
           </View>
         ) : (
-          <View className="size-12 items-center justify-center rounded-md bg-secondary">
-            <Icon as={Dumbbell} className="size-4.5 text-muted-foreground" />
+          <View className="size-14 items-center justify-center rounded-lg bg-secondary">
+            <Icon as={Dumbbell} className="size-6 text-muted-foreground" />
           </View>
         )}
         <View className="flex-1 gap-0.5">
-          <Text className="font-medium text-base" numberOfLines={2}>
+          <Text className="font-semibold text-base" numberOfLines={2}>
             {exercice.nom}
           </Text>
           {sousTitre ? (
@@ -259,16 +309,17 @@ function ExerciceFait({
           ) : null}
         </View>
         {records > 0 ? (
-          <View className="flex-row items-center gap-1 rounded-full border border-foreground px-2 py-0.5">
-            <Icon as={Trophy} className="size-3 text-foreground" />
-            <Text className="font-medium text-xs">
+          <View className="flex-row items-center gap-1">
+            <Icon as={Trophy} className="size-4 text-record" />
+            <Text className="font-semibold text-record text-sm">
               {records > 1 ? `${records} records` : "Record"}
             </Text>
           </View>
         ) : null}
+        <Icon as={ChevronRight} className="size-5 text-muted-foreground" />
       </Pressable>
 
-      <View className="gap-1 border-border border-t px-3 py-2">
+      <View className="gap-1">
         <View className="flex-row items-center gap-2">
           <Text className={cn(COL_SERIE, "text-muted-foreground text-xs")}>Série</Text>
           <Text className="flex-1 text-muted-foreground text-xs">Précédent</Text>
@@ -299,9 +350,8 @@ function ExerciceFait({
                   <View
                     accessible
                     accessibilityLabel={`Record : ${s.records.map((r) => LIBELLE_RECORD[r]).join(", ")}`}
-                    className="rounded-full border border-foreground p-1"
                   >
-                    <Icon as={Trophy} className="size-3.5 text-foreground" />
+                    <Icon as={Trophy} className="size-4 text-record" />
                   </View>
                 ) : !s.faite ? (
                   <Text className="text-muted-foreground text-xs">Non faite</Text>

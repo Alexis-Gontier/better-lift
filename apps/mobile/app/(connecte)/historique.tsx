@@ -1,5 +1,5 @@
 import { formaterCharge, formatMois, parMois, type SeanceFil } from "@better-lift/shared";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { ActivityIndicator, SectionList, View } from "react-native";
@@ -10,7 +10,7 @@ import { Text } from "@/components/ui/text";
 import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { FUSEAU } from "@/lib/fuseau";
 import { useTirerPourRafraichir } from "@/lib/rafraichir";
-import { optionsSeances } from "@/lib/requetes";
+import { optionsRoutines, optionsSeances } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
 import { SYSTEME_UNITES } from "@/lib/unites";
 
@@ -27,6 +27,12 @@ export default function Historique() {
   const requete = useInfiniteQuery(optionsSeances());
   const tirer = useTirerPourRafraichir(() => requete.refetch());
   const { file } = useSeance();
+  // L'icône de chaque routine, lue dans la liste des routines déjà en cache.
+  const icones = useQuery({
+    ...optionsRoutines(),
+    select: (d) => new Map(d.routines.map((r) => [r.id, r.icone ?? null])),
+  }).data;
+  const iconeDe = (s: SeanceFil) => (s.routineId ? icones?.get(s.routineId) : null);
   const seances = requete.data?.pages.flatMap((p) => p.seances) ?? [];
   // Une séance envoyée sort de la file APRÈS la réponse : le temps de la relecture, elle
   // serait deux fois dans la liste.
@@ -37,9 +43,9 @@ export default function Historique() {
     .reverse();
 
   const attente = enAttente.length > 0 && (
-    <View className="gap-2 px-4 pb-4">
+    <View className="px-4 pb-4">
       {enAttente.map((s) => (
-        <CarteSeance key={s.id} seance={s} enAttente />
+        <CarteSeance key={s.id} seance={s} icone={iconeDe(s)} enAttente />
       ))}
     </View>
   );
@@ -82,8 +88,8 @@ export default function Historique() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={attente || null}
         renderSectionHeader={({ section }) => (
-          <View className="flex-row items-baseline justify-between px-4 pt-2 pb-2">
-            <Text className="font-medium" accessibilityRole="header">
+          <View className="flex-row items-baseline justify-between px-4 pt-4 pb-1">
+            <Text className="font-bold text-xl" accessibilityRole="header">
               {majuscule(formatMois(section.mois))}
             </Text>
             <Text className="text-muted-foreground text-sm tabular-nums">
@@ -96,8 +102,12 @@ export default function Historique() {
           </View>
         )}
         renderItem={({ item }) => (
-          <View className="px-4 pb-2">
-            <CarteSeance seance={item} onOuvrir={() => router.push(`/historique/${item.id}`)} />
+          <View className="px-4">
+            <CarteSeance
+              seance={item}
+              icone={iconeDe(item)}
+              onOuvrir={() => router.push(`/historique/${item.id}`)}
+            />
           </View>
         )}
         onEndReached={() => {
