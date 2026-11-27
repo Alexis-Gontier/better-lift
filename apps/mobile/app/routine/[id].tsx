@@ -1,26 +1,42 @@
-import { dureeRoutine, groupeDe, ilYa, joursEcoules, roleRepos } from "@better-lift/shared";
+import {
+  dureeRoutine,
+  groupeDe,
+  type IconeRoutine,
+  ilYa,
+  joursEcoules,
+  LIBELLE_ZONE,
+  versBrouillon,
+  versSaisie,
+  zonesTravaillees,
+} from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, Play } from "lucide-react-native";
+import { ChevronLeft, Pencil, PersonStanding, Play } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useCSSVariable } from "uniwind";
 import { CarteExerciceRoutine } from "@/components/routine/carte-exercice-routine";
 import { CarteMuscles } from "@/components/routine/carte-muscles";
+import { ChoixIcone } from "@/components/routine/choix-icone";
 import { RepereSuperset } from "@/components/seance/repere-superset";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useDemarrer } from "@/lib/demarrer";
 import { FUSEAU } from "@/lib/fuseau";
-import { optionsRoutine, optionsRoutines } from "@/lib/requetes";
+import { dessinIcone } from "@/lib/icones-routine";
+import { optionsRoutine, optionsRoutines, useMettreAJourRoutine } from "@/lib/requetes";
+import { SYSTEME_UNITES } from "@/lib/unites";
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 /**
- * La page d'une routine, en lecture seule : on la regarde avant de la lancer, comme
- * dans Hevy. Les exercices sont repliés ; la routine se modifie sur le web.
+ * La page d'une routine, comme celle d'une playlist de Spotify : sa grande tuile,
+ * son nom, ses repères, puis « Commencer » — c'est d'ici qu'elle se lance. La tuile
+ * change l'icône. Chaque exercice ouvre sa page.
  */
 export default function PageRoutine() {
   const router = useRouter();
@@ -32,22 +48,35 @@ export default function PageRoutine() {
     select: (d) => d.routines.find((r) => r.id === id),
   }).data;
   const { routine: lancer, ouverture } = useDemarrer();
-  const [ouverts, setOuverts] = useState<ReadonlySet<number>>(() => new Set());
+  const maj = useMettreAJourRoutine();
+  const [choixIcone, setChoixIcone] = useState(false);
+  const [muscles, setMuscles] = useState(false);
+  // Le triangle plein : `fill` ne passe pas par les classes, on lit le token.
+  const encre = useCSSVariable("--color-primary-foreground") as string;
 
   const entete = (
-    <View className="h-14 flex-row items-center gap-1 px-2">
+    <View className="h-14 flex-row items-center justify-between px-2">
       <Button
         variant="ghost"
         size="icon"
-        className="size-12"
+        className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
         onPress={() => router.back()}
         accessibilityLabel="Retour"
       >
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
-      <Text className="flex-1 font-semibold text-xl" accessibilityRole="header" numberOfLines={1}>
-        {detail.data?.nom ?? resume?.nom ?? "Routine"}
-      </Text>
+      {/* Le corps, face et dos, s'ouvre en feuille : il n'encombre pas la page. */}
+      {(detail.data?.exercices.length ?? 0) > 0 ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => setMuscles(true)}
+          accessibilityLabel="Muscles travaillés"
+        >
+          <Icon as={PersonStanding} className="size-6 text-foreground" />
+        </Button>
+      ) : null}
     </View>
   );
 
@@ -63,16 +92,22 @@ export default function PageRoutine() {
     }
     const routine = detail.data;
     const exercices = routine.exercices;
-    if (exercices.length === 0) {
-      return <Vide titre="Routine vide" message="Ajoute-lui des exercices sur le web." />;
-    }
-    const tousOuverts = ouverts.size === exercices.length;
-    const basculer = (i: number) =>
-      setOuverts((avant) => {
-        const apres = new Set(avant);
-        if (!apres.delete(i)) apres.add(i);
-        return apres;
+    // L'icône affichée : celle qu'on vient de choisir, le temps que l'écriture revienne.
+    const icone =
+      (maj.isPending ? maj.variables?.saisie.icone : undefined) ?? routine.icone ?? null;
+    const changerIcone = (nouvelle: IconeRoutine) =>
+      maj.mutate({
+        id: routine.id,
+        saisie: {
+          ...versSaisie(versBrouillon(routine, SYSTEME_UNITES), SYSTEME_UNITES),
+          icone: nouvelle,
+        },
       });
+    // Les muscles principaux, en une ligne sous les repères.
+    const principales = zonesTravaillees(exercices)
+      .filter((z) => z.niveau === "principal")
+      .map((z) => LIBELLE_ZONE[z.zone])
+      .join(" · ");
     const meta = [
       pluriel(exercices.length, "exercice"),
       resume ? dureeRoutine(resume.dureeEstimeeSec) : null,
@@ -82,48 +117,84 @@ export default function PageRoutine() {
     ].filter(Boolean);
 
     return (
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
-        <Text className="text-muted-foreground">{meta.join(" · ")}</Text>
-        <Button className="h-12" onPress={() => void lancer(routine.id)} disabled={!!ouverture}>
-          {ouverture ? (
-            <ActivityIndicator colorClassName="accent-primary-foreground" />
-          ) : (
-            <Icon as={Play} className="size-4 text-primary-foreground" />
-          )}
-          <Text>Lancer</Text>
-        </Button>
-        {routine.note ? <Text className="text-muted-foreground">{routine.note}</Text> : null}
-        <CarteMuscles exercices={exercices} />
-
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-medium" accessibilityRole="header">
-              Exercices
-            </Text>
-            <Button
-              variant="ghost"
-              className="h-12"
-              onPress={() =>
-                setOuverts(tousOuverts ? new Set() : new Set(exercices.map((_, i) => i)))
-              }
-            >
-              <Text>{tousOuverts ? "Tout replier" : "Tout déplier"}</Text>
-            </Button>
-          </View>
-          {exercices.map((e, i) => (
-            <RepereSuperset key={`${e.slug}-${i}`} groupe={groupeDe(exercices, i)} index={i}>
-              <CarteExerciceRoutine
-                exercice={e}
-                ouvert={ouverts.has(i)}
-                onBasculer={() => basculer(i)}
-                onOuvrir={() =>
-                  router.push({ pathname: "/exercice/[slug]", params: { slug: e.slug } })
-                }
-                repos={roleRepos(exercices, i)}
-              />
-            </RepereSuperset>
-          ))}
+      <ScrollView contentContainerClassName="gap-5 px-4 pb-8">
+        <View className="items-center pt-2">
+          <Pressable
+            onPress={() => setChoixIcone(true)}
+            disabled={exercices.length === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Changer l'icône"
+            className="size-40 items-center justify-center rounded-3xl bg-secondary active:opacity-60"
+          >
+            <Icon as={dessinIcone(icone)} className="size-20 text-foreground" />
+            <View className="absolute right-2 bottom-2 size-9 items-center justify-center rounded-full bg-background">
+              <Icon as={Pencil} className="size-4 text-foreground" />
+            </View>
+          </Pressable>
         </View>
+        {/* Le nom à gauche, le rond de lecture à droite, comme une playlist de Spotify. */}
+        <View className="flex-row items-end gap-4">
+          <View className="flex-1 gap-1">
+            <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
+              {routine.nom}
+            </Text>
+            <Text className="text-muted-foreground tabular-nums">{meta.join(" · ")}</Text>
+            {principales ? (
+              <Text className="text-muted-foreground text-sm" numberOfLines={2}>
+                {principales}
+              </Text>
+            ) : null}
+            {maj.isError ? (
+              <Text className="text-destructive text-sm">{maj.error.message}</Text>
+            ) : null}
+          </View>
+          {exercices.length > 0 ? (
+            <Pressable
+              onPress={() => void lancer(routine.id)}
+              disabled={!!ouverture}
+              accessibilityRole="button"
+              accessibilityLabel={`Commencer ${routine.nom}`}
+              className="size-16 items-center justify-center rounded-full bg-primary active:opacity-60"
+            >
+              {ouverture ? (
+                <ActivityIndicator colorClassName="accent-primary-foreground" />
+              ) : (
+                // Décalé d'un cheveu : le triangle paraît centré quand son centre de gravité l'est.
+                <Icon as={Play} fill={encre} className="ml-1 size-7 text-primary-foreground" />
+              )}
+            </Pressable>
+          ) : null}
+        </View>
+        {exercices.length === 0 ? (
+          <Vide titre="Routine vide" message="Ajoute-lui des exercices sur le web." />
+        ) : (
+          <>
+            {routine.note ? <Text className="text-muted-foreground">{routine.note}</Text> : null}
+            <View>
+              <View className="min-h-12 justify-center">
+                <Text className="font-bold text-xl" accessibilityRole="header">
+                  Exercices
+                </Text>
+              </View>
+              {exercices.map((e, i) => (
+                <RepereSuperset key={`${e.slug}-${i}`} groupe={groupeDe(exercices, i)} index={i}>
+                  <CarteExerciceRoutine
+                    exercice={e}
+                    onOuvrir={() =>
+                      router.push({ pathname: "/exercice/[slug]", params: { slug: e.slug } })
+                    }
+                  />
+                </RepereSuperset>
+              ))}
+            </View>
+          </>
+        )}
+        <ChoixIcone
+          visible={choixIcone}
+          actuelle={icone}
+          onChoisir={changerIcone}
+          onFermer={() => setChoixIcone(false)}
+        />
       </ScrollView>
     );
   };
@@ -132,6 +203,14 @@ export default function PageRoutine() {
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       {entete}
       {corps()}
+      <FeuilleBasse visible={muscles} onFermer={() => setMuscles(false)}>
+        <View className="gap-3 px-2 pb-2">
+          <Text className="font-semibold text-lg" accessibilityRole="header">
+            Muscles travaillés
+          </Text>
+          <CarteMuscles exercices={detail.data?.exercices ?? []} nu />
+        </View>
+      </FeuilleBasse>
     </Ecran>
   );
 }

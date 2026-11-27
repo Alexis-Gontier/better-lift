@@ -1,4 +1,3 @@
-export { routineASuivre } from "./accueil.js";
 export { estAutorisee, normaliserListe } from "./allowlist.js";
 export { apercuExercices } from "./apercu.js";
 export {
@@ -82,6 +81,9 @@ export {
   deplacementRoutine,
   dossierSaisi,
   dureeEstimeeSec,
+  ICONES_ROUTINE,
+  type IconeRoutine,
+  iconeRoutine,
   LIBELLE_TYPE_SERIE,
   ordreDossiers,
   ordreRoutines,

@@ -53,9 +53,37 @@ type ExerciceRoutine = {
   series: SerieRoutine[];
 };
 
+/**
+ * Les icônes qu'une routine peut porter, par leur nom stable : chaque surface
+ * les dessine avec Lucide. Ajouter une icône ne demande pas de migration.
+ */
+export const ICONES_ROUTINE = [
+  "haltere",
+  "biceps",
+  "pas",
+  "flamme",
+  "eclair",
+  "coeur",
+  "montagne",
+  "cible",
+  "pouls",
+  "trophee",
+  "chrono",
+  "fusee",
+] as const;
+
+export type IconeRoutine = (typeof ICONES_ROUTINE)[number];
+
+/** Une valeur lue en base, ramenée à une icône connue ; inconnue, pas d'icône. */
+export function iconeRoutine(v: string | null | undefined): IconeRoutine | null {
+  return (ICONES_ROUTINE as readonly string[]).includes(v ?? "") ? (v as IconeRoutine) : null;
+}
+
 export type RoutineDetail = {
   id: string;
   nom: string;
+  /** Son icône, `null` sans icône. Facultative : un cache d'avant les icônes ne l'a pas. */
+  icone?: IconeRoutine | null;
   /**
    * La note de la routine, `null` sans note. Facultative, comme son dossier : une
    * routine gardée hors ligne par une version antérieure du mobile ne les a pas — et ce qu'on
@@ -70,6 +98,8 @@ export type RoutineDetail = {
 export type RoutineResume = {
   id: string;
   nom: string;
+  /** Son icône, `null` sans icône. Facultative : un cache d'avant les icônes ne l'a pas. */
+  icone?: IconeRoutine | null;
   nbExercices: number;
   nbSeries: number;
   dossierId: string | null;
@@ -115,6 +145,7 @@ export const routineSaisie = z.object({
   // version du mobile d'avant les dossiers) ne les efface pas en enregistrant.
   note: note.optional(),
   dossierId: z.string().min(1).max(40).nullable().optional(),
+  icone: z.enum(ICONES_ROUTINE).nullable().optional(),
   exercices: z.array(exerciceSaisi).min(1).max(50),
 });
 

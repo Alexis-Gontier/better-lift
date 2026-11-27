@@ -1,6 +1,8 @@
 import { prisma } from "@better-lift/db";
 import {
   dureeEstimeeSec,
+  type IconeRoutine,
+  iconeRoutine,
   normaliserGroupes,
   type RoutineDetail,
   type RoutineResume,
@@ -49,12 +51,19 @@ type ExerciceEcrit = {
 export function versEcriture(
   saisie: RoutineSaisie,
   idsParSlug: Map<string, string>,
-): { nom: string; note?: string | null; dossierId?: string | null; exercices: ExerciceEcrit[] } {
+): {
+  nom: string;
+  note?: string | null;
+  dossierId?: string | null;
+  icone?: IconeRoutine | null;
+  exercices: ExerciceEcrit[];
+} {
   return {
     nom: saisie.nom,
     // Absents de la saisie, ils restent absents — donc inchangés en base.
     ...(saisie.note !== undefined && { note: saisie.note }),
     ...(saisie.dossierId !== undefined && { dossierId: saisie.dossierId }),
+    ...(saisie.icone !== undefined && { icone: saisie.icone }),
     // Un groupe mal formé se corrige, il ne fait pas refuser la routine.
     exercices: normaliserGroupes(saisie.exercices).map((e, position) => {
       const exerciseId = idsParSlug.get(e.slug);
@@ -79,6 +88,7 @@ export type LigneRoutine = {
   nom: string;
   note: string | null;
   dossierId: string | null;
+  icone: string | null;
   /** La dernière séance faite depuis la routine, au plus une. */
   seances: { debut: Date }[];
   exercices: {
@@ -103,6 +113,7 @@ export function versDetail(l: LigneRoutine): RoutineDetail {
   return {
     id: l.id,
     nom: l.nom,
+    icone: iconeRoutine(l.icone),
     note: l.note,
     dossierId: l.dossierId,
     exercices: l.exercices.map((e) => ({
@@ -126,6 +137,7 @@ export function versResume(l: LigneRoutine): RoutineResume {
   return {
     id: l.id,
     nom: l.nom,
+    icone: iconeRoutine(l.icone),
     nbExercices: l.exercices.length,
     nbSeries: l.exercices.reduce((n, e) => n + e.series.length, 0),
     dossierId: l.dossierId,
@@ -157,6 +169,7 @@ const LECTURE = {
   nom: true,
   note: true,
   dossierId: true,
+  icone: true,
   seances: { orderBy: { debut: "desc" }, take: 1, select: { debut: true } },
   exercices: {
     orderBy: { position: "asc" },
@@ -244,6 +257,7 @@ export const depotPrisma: DepotRoutines = {
           nom: ecriture.nom,
           note: ecriture.note ?? null,
           dossierId: ecriture.dossierId ?? null,
+          icone: ecriture.icone ?? null,
           position: (derniere._max.position ?? -1) + 1,
           exercices: creationImbriquee(ecriture),
         },
@@ -270,6 +284,7 @@ export const depotPrisma: DepotRoutines = {
           nom: ecriture.nom,
           ...(ecriture.note !== undefined && { note: ecriture.note }),
           ...(ecriture.dossierId !== undefined && { dossierId: ecriture.dossierId }),
+          ...(ecriture.icone !== undefined && { icone: ecriture.icone }),
           exercices: creationImbriquee(ecriture),
         },
       });

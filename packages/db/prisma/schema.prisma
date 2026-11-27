@@ -168,6 +168,8 @@ model Routine {
   // Supprimer un dossier range ses routines dans « Sans dossier ».
   dossierId String?
   note      String?  @db.VarChar(1000)
+  // Le nom stable d'une icône (`ICONES_ROUTINE` de shared), `null` sans icône.
+  icone     String?  @db.VarChar(20)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

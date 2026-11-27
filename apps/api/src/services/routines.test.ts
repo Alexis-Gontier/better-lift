@@ -76,6 +76,8 @@ const ligne: LigneRoutine = {
   nom: "Push",
   note: null,
   dossierId: null,
+  // Une valeur hors de la liste (renommée depuis) : lue comme « pas d'icône ».
+  icone: "ancienne",
   seances: [],
   exercices: [
     {
@@ -101,6 +103,7 @@ describe("projections", () => {
     expect(versDetail(ligne)).toEqual({
       id: "r1",
       nom: "Push",
+      icone: null,
       note: null,
       dossierId: null,
       exercices: [
@@ -125,6 +128,7 @@ describe("projections", () => {
     expect(versResume(ligne)).toEqual({
       id: "r1",
       nom: "Push",
+      icone: null,
       nbExercices: 1,
       nbSeries: 2,
       dossierId: null,

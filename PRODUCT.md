@@ -57,6 +57,9 @@ publicité ni abonnement, code ouvert.
 - Tout en français, tutoiement sur mobile.
 - Le logo actuel « La charge » (trois disques et une barre courte en diagonale à 45°) est apprécié
   mais pas définitif : il peut changer avec la nouvelle identité.
+- Identité visuelle : le standard de la catégorie, exécuté avec soin, **sombre d'abord** (le clair
+  reste fourni). Les mondes visuels « à thème » (métro, plateau, carnet…) ont été proposés et
+  refusés le 2026-11-27. Barre de finition : Hevy, Spotify, SNCF Connect.
 
 ## Evidence on Hand
 
