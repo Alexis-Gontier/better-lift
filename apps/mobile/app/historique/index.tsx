@@ -1,11 +1,14 @@
 import { formaterCharge, formatMois, parMois, type SeanceFil } from "@better-lift/shared";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, SectionList, View } from "react-native";
 import { CarteSeance, filEnAttente } from "@/components/historique/carte-seance";
+import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { FUSEAU } from "@/lib/fuseau";
@@ -17,12 +20,12 @@ import { SYSTEME_UNITES } from "@/lib/unites";
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
- * L'onglet Historique, comme celui du web : les séances, la plus récente en haut,
+ * L'historique entier, ouvert depuis Progrès : les séances, la plus récente en haut,
  * groupées par mois, lues page par page en défilant. Une séance terminée qui attend le
  * réseau vient en tête, « En attente d'envoi ». La liste n'est pas gardée hors ligne
  * (elle grossit sans fin).
  */
-export default function Historique() {
+export default function PageHistorique() {
   const router = useRouter();
   const requete = useInfiniteQuery(optionsSeances());
   const tirer = useTirerPourRafraichir(() => requete.refetch());
@@ -126,7 +129,18 @@ export default function Historique() {
   };
 
   return (
-    <Ecran className="flex-1 bg-background" edges={["top"]}>
+    <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <View className="h-14 flex-row items-center px-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => router.back()}
+          accessibilityLabel="Retour"
+        >
+          <Icon as={ChevronLeft} className="size-6 text-foreground" />
+        </Button>
+      </View>
       <TitreOnglet titre="Historique" />
       {corps()}
     </Ecran>

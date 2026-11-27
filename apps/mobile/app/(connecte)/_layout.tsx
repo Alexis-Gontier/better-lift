@@ -57,7 +57,7 @@ function RepriseAuDemarrage() {
 
 /**
  * La garde de session : les onglets exigent un compte, et un seul
- * endroit le vérifie. Trois onglets, Routines · Historique · Profil ; la
+ * endroit le vérifie. Quatre onglets, Accueil · Routines · Progrès · Réglages ; la
  * séance et ses modales vivent sur la pile racine, par-dessus la barre.
  */
 export default function Connecte() {
@@ -86,8 +86,9 @@ export default function Connecte() {
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarreOnglets {...props} />}>
         {/* L'ordre des onglets est celui de la barre. */}
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="historique" />
-        <Tabs.Screen name="profil" />
+        <Tabs.Screen name="routines" />
+        <Tabs.Screen name="progres" />
+        <Tabs.Screen name="reglages" />
       </Tabs>
       {/* Après les onglets : son voile passe devant eux. */}
       <RepriseAuDemarrage />

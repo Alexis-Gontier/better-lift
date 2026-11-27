@@ -70,7 +70,8 @@ export default function RootLayout() {
               />
               {/* La page d'une routine, par-dessus les onglets. */}
               <Stack.Screen name="routine/[id]" />
-              {/* Une séance passée, par-dessus l'onglet Historique. */}
+              {/* L'historique entier et une séance passée, ouverts depuis Progrès. */}
+              <Stack.Screen name="historique/index" />
               <Stack.Screen name="historique/[id]" />
               {/* La page d'un exercice, depuis la séance, une routine ou l'historique. */}
               <Stack.Screen name="exercice/[slug]" />

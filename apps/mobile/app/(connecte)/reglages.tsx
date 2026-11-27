@@ -22,13 +22,16 @@ import { cn } from "@/lib/utils";
 import { useVibrations } from "@/lib/vibrations";
 
 const THEMES: Record<ChoixTheme, string> = { systeme: "Système", sombre: "Sombre", clair: "Clair" };
+// Les bornes du contrat : de 1 à 7 séances par semaine.
+const OBJECTIFS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /**
- * Le Profil, au minimum : le compte en tête, puis ce qui sert en salle — thème, repos par
- * défaut (sur le compte), vibrations — et la déconnexion. Le bilan, l'objectif et
+ * Les Réglages : le compte en tête, puis l'entraînement — objectif par semaine et repos
+ * par défaut (sur le compte), vibrations (sur le téléphone) —, l'affichage, et la
+ * déconnexion. Le bilan, l'objectif et
  * l'export vivent sur le web. Une séance pas encore envoyée passe avant tout.
  */
-export default function Profil() {
+export default function Reglages() {
   const router = useRouter();
   const client = useQueryClient();
   const { data: session } = authClient.useSession();
@@ -49,6 +52,15 @@ export default function Profil() {
         libelle: sec ? libelleRepos(sec) : "Aucun",
         choisie: prefs.reposDefautSec === sec,
         onPress: () => ecrire.mutate({ ...prefs, reposDefautSec: sec }),
+      })),
+    });
+  const choisirObjectif = () =>
+    feuille({
+      titre: "Objectif par semaine",
+      options: [null, ...OBJECTIFS].map((n) => ({
+        libelle: n ? `${n} séance${n > 1 ? "s" : ""}` : "Aucun",
+        choisie: prefs.objectifHebdo === n,
+        onPress: () => ecrire.mutate({ ...prefs, objectifHebdo: n }),
       })),
     });
   const choisirTheme = () =>
@@ -88,7 +100,7 @@ export default function Profil() {
 
   return (
     <Ecran className="flex-1 bg-background" edges={["top"]}>
-      <TitreOnglet titre="Profil" />
+      <TitreOnglet titre="Réglages" />
       <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
         {/* Le compte, comme l'en-tête d'un profil : l'initiale en rond, l'adresse. */}
         <View className="flex-row items-center gap-4">
@@ -110,12 +122,16 @@ export default function Profil() {
         {/* Rien en attente : la section n'existe pas. */}
         <FileEnvoi />
 
-        <View className="gap-1">
-          <Text className="pb-1 font-bold text-xl" accessibilityRole="header">
-            Réglages
-          </Text>
-          <Ligne libelle="Thème" onPress={choisirTheme}>
-            <Text className="text-muted-foreground">{THEMES[theme]}</Text>
+        <Groupe titre="Entraînement">
+          <Ligne
+            libelle="Objectif"
+            detail="Les séances visées par semaine."
+            onPress={choisirObjectif}
+            inactif={!preferences.data}
+          >
+            <Text className="text-muted-foreground">
+              {prefs.objectifHebdo ? `${prefs.objectifHebdo} par semaine` : "Aucun"}
+            </Text>
           </Ligne>
           <Ligne
             libelle="Repos par défaut"
@@ -137,13 +153,31 @@ export default function Profil() {
               thumbColorClassName="accent-foreground"
             />
           </Ligne>
-        </View>
+        </Groupe>
+
+        <Groupe titre="Affichage">
+          <Ligne libelle="Thème" onPress={choisirTheme}>
+            <Text className="text-muted-foreground">{THEMES[theme]}</Text>
+          </Ligne>
+        </Groupe>
 
         <Button variant="secondary" className="h-12 rounded-full" onPress={confirmer}>
           <Text className="font-semibold text-base text-destructive">Se déconnecter</Text>
         </Button>
       </ScrollView>
     </Ecran>
+  );
+}
+
+/** Un groupe de réglages : son titre en gras, ses lignes sans cadre. */
+function Groupe({ titre, children }: { titre: string; children: ReactNode }) {
+  return (
+    <View className="gap-1">
+      <Text className="pb-1 font-bold text-xl" accessibilityRole="header">
+        {titre}
+      </Text>
+      {children}
+    </View>
   );
 }
 

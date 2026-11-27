@@ -120,6 +120,34 @@ export function optionsHistoriqueExercice(slug: string) {
   });
 }
 
+/**
+ * Les faits de chaque séance depuis `depuis`, pour l'onglet Progrès. Rangé sous
+ * `["seances", …]` : l'envoi d'une séance invalide `["seances"]`, donc aussi ceci. Pas
+ * gardé hors ligne.
+ */
+export function optionsProgres(depuis: string) {
+  return queryOptions({
+    queryKey: ["seances", "progres", depuis],
+    queryFn: async () => {
+      const res = await api["tableau-de-bord"].$get({ query: { depuis } });
+      if (!res.ok) throw new Error("Les progrès n'ont pas pu être chargés.");
+      return res.json();
+    },
+  });
+}
+
+/** Les exercices déjà faits, leurs records et leur dernière fois ; même rangement. */
+export function optionsExercicesFaits() {
+  return queryOptions({
+    queryKey: ["seances", "progres", "exercices"],
+    queryFn: async () => {
+      const res = await api.exercices.faits.$get();
+      if (!res.ok) throw new Error("Les exercices faits n'ont pas pu être chargés.");
+      return (await res.json()).exercices;
+    },
+  });
+}
+
 type PageSeances = { seances: SeanceFil[]; total: number; page: number; taille: number };
 
 /**
@@ -150,6 +178,7 @@ export function useSupprimerSeance() {
       client.removeQueries({ queryKey: ["seances", "detail", id] });
       void client.invalidateQueries({ queryKey: ["seances", "precedents"] });
       void client.invalidateQueries({ queryKey: ["seances", "exercice"] });
+      void client.invalidateQueries({ queryKey: ["seances", "progres"] });
       void client.invalidateQueries({ queryKey: ["routines"] });
     },
   });
