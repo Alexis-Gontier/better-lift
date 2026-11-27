@@ -16,15 +16,15 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, ChevronRight, TrendingUp } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight, PersonStanding, TrendingUp } from "lucide-react-native";
+import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { CarteMuscles } from "@/components/routine/carte-muscles";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
-import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { FUSEAU } from "@/lib/fuseau";
 import { optionsExercice, optionsHistoriqueExercice } from "@/lib/requetes";
@@ -48,31 +48,40 @@ const seriesTexte = (s: Seance) =>
     .join(" · ");
 
 /**
- * La page d'un exercice, transposée de la fiche du web d'un seul
- * défilement : l'animation, les muscles, les records, chaque séance qui mène à son détail,
- * les pourcentages du 1RM et la meilleure charge par nombre de répétitions. Sans la courbe de
- * progression : en salle, on lit des chiffres ; la courbe reste sur le web.
+ * La page d'un exercice, comme celle d'une routine : l'animation en tuile, le nom en titre,
+ * puis les records, les séances (chacune mène à son relevé), les pourcentages du 1RM et la
+ * meilleure charge par nombre de répétitions. Le corps s'ouvre en feuille depuis l'en-tête.
+ * Sans courbe de progression : en salle, on lit des chiffres ; la courbe reste sur le web.
  */
 export default function PageExercice() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const fiche = useQuery(optionsExercice(slug));
   const historique = useQuery(optionsHistoriqueExercice(slug));
+  const [muscles, setMuscles] = useState(false);
 
   const entete = (
-    <View className="h-14 flex-row items-center gap-1 px-2">
+    <View className="h-14 flex-row items-center justify-between px-2">
       <Button
         variant="ghost"
         size="icon"
-        className="size-12"
+        className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
         onPress={() => router.back()}
         accessibilityLabel="Retour"
       >
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
-      <Text className="flex-1 font-semibold text-xl" accessibilityRole="header" numberOfLines={1}>
-        {fiche.data?.nom ?? "Exercice"}
-      </Text>
+      {fiche.data ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => setMuscles(true)}
+          accessibilityLabel="Muscles travaillés"
+        >
+          <Icon as={PersonStanding} className="size-6 text-foreground" />
+        </Button>
+      ) : null}
     </View>
   );
 
@@ -86,15 +95,21 @@ export default function PageExercice() {
         <Erreur message="L'exercice n'a pas pu se charger." onReessayer={() => fiche.refetch()} />
       );
     }
+    const e = fiche.data;
     const h = historique.data;
     return (
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
-        <Execution exercice={fiche.data} />
-        <CarteMuscles
-          exercices={[
-            { musclePrincipal: fiche.data.cible, musclesSecondaires: fiche.data.secondaires },
-          ]}
-        />
+      <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
+        <View className="gap-5">
+          <Execution exercice={e} />
+          <View className="gap-1">
+            <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
+              {e.nom}
+            </Text>
+            <Text className="text-muted-foreground">
+              {[e.equipement, e.cible].filter(Boolean).join(" · ")}
+            </Text>
+          </View>
+        </View>
         {historique.isPending ? (
           historique.fetchStatus === "paused" ? (
             <Text className="text-muted-foreground">
@@ -129,25 +144,46 @@ export default function PageExercice() {
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       {entete}
       {corps()}
+      <FeuilleBasse visible={muscles} onFermer={() => setMuscles(false)}>
+        <View className="gap-3 px-2 pb-2">
+          <Text className="font-semibold text-lg" accessibilityRole="header">
+            Muscles travaillés
+          </Text>
+          {fiche.data ? (
+            <CarteMuscles
+              exercices={[
+                { musclePrincipal: fiche.data.cible, musclesSecondaires: fiche.data.secondaires },
+              ]}
+              nu
+            />
+          ) : null}
+        </View>
+      </FeuilleBasse>
     </Ecran>
   );
 }
 
-function Carte({
+/** Une section de la page : un titre en gras, une précision au besoin, sans cadre. */
+function Section({
   titre,
   detail,
+  action,
   children,
 }: {
   titre: string;
   detail?: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <View className="gap-3 rounded-lg border border-border p-4">
+    <View className="gap-3">
       <View className="gap-0.5">
-        <Text className="font-medium" accessibilityRole="header">
-          {titre}
-        </Text>
+        <View className="min-h-8 flex-row items-center justify-between">
+          <Text className="font-bold text-xl" accessibilityRole="header">
+            {titre}
+          </Text>
+          {action}
+        </View>
         {detail ? <Text className="text-muted-foreground text-sm">{detail}</Text> : null}
       </View>
       {children}
@@ -155,27 +191,24 @@ function Carte({
   );
 }
 
-/** L'animation, sur blanc comme le catalogue la dessine, et le matériel. */
+/** L'animation en tuile, sur blanc comme le catalogue la dessine, et sa mention. */
 function Execution({ exercice }: { exercice: ExerciceDetail }) {
   const visuel = exercice.gif ?? exercice.image;
+  if (!visuel) return null;
   return (
-    <Carte titre="Exécution" detail={exercice.equipement}>
-      {visuel ? (
-        <View className="gap-1">
-          {/* Aux deux tiers : en entier, l'animation cachait les records. */}
-          <View className="w-2/3 self-center overflow-hidden rounded-md bg-white">
-            <Image
-              source={{ uri: visuel }}
-              style={{ width: "100%", aspectRatio: 1 }}
-              contentFit="contain"
-              cachePolicy="disk"
-              accessibilityLabel={`Animation : ${exercice.nom}`}
-            />
-          </View>
-          <Text className="text-center text-muted-foreground text-xs">{ATTRIBUTION_MEDIAS}</Text>
-        </View>
-      ) : null}
-    </Carte>
+    <View className="items-center gap-1.5 pt-2">
+      {/* À la moitié : plus grande, elle repoussait les records sous le pli. */}
+      <View className="w-1/2 overflow-hidden rounded-3xl bg-white">
+        <Image
+          source={{ uri: visuel }}
+          style={{ width: "100%", aspectRatio: 1 }}
+          contentFit="contain"
+          cachePolicy="disk"
+          accessibilityLabel={`Animation : ${exercice.nom}`}
+        />
+      </View>
+      <Text className="text-muted-foreground text-xs">{ATTRIBUTION_MEDIAS}</Text>
+    </View>
   );
 }
 
@@ -207,24 +240,18 @@ function Records({ historique }: { historique: HistoriqueExercice }) {
     },
   ];
   return (
-    <View className="gap-3">
-      <Text className="font-semibold text-lg" accessibilityRole="header">
-        Records
-      </Text>
+    <Section titre="Records">
       {heros ? <RecordHeros record={heros} /> : null}
-      <View className="flex-row rounded-lg border border-border bg-card px-1 py-3.5">
-        {colonnes.map((c, i) => (
-          <View
-            key={c.libelle}
-            className={cn("flex-1 gap-0.5 px-3", i > 0 && "border-border border-l")}
-          >
+      <View className="flex-row">
+        {colonnes.map((c) => (
+          <View key={c.libelle} className="flex-1 gap-0.5">
             <Text className="text-muted-foreground text-xs">{c.libelle}</Text>
             <Text className="font-semibold text-lg tabular-nums">{c.valeur}</Text>
             <Text className="text-muted-foreground text-xs">{c.indice}</Text>
           </View>
         ))}
       </View>
-    </View>
+    </Section>
   );
 }
 
@@ -235,7 +262,7 @@ function RecordHeros({ record }: { record: RecordExercice }) {
   const charge = record.type === "CHARGE";
   return (
     <View
-      className="gap-2 rounded-lg border-2 border-record bg-card p-4"
+      className="gap-2 rounded-2xl bg-record-surface p-4"
       accessibilityLabel={
         charge
           ? `Meilleure charge : ${kg(record.valeur)} × ${record.reps}, le ${formatJourSemaine(record.date, FUSEAU)}`
@@ -243,13 +270,13 @@ function RecordHeros({ record }: { record: RecordExercice }) {
       }
     >
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1 rounded-full border border-record px-2 py-0.5">
-          <Icon as={TrendingUp} className="size-3 text-record" />
-          <Text className="font-semibold text-record text-xs">
+        <View className="flex-row items-center gap-1.5">
+          <Icon as={TrendingUp} className="size-4 text-record" />
+          <Text className="font-semibold text-record text-sm">
             {charge ? "Meilleure charge" : "Répétitions"}
           </Text>
         </View>
-        <Text className="text-muted-foreground text-xs">{dateCourte(record.date)}</Text>
+        <Text className="text-muted-foreground text-sm">{dateCourte(record.date)}</Text>
       </View>
       <View className="flex-row items-end gap-2.5">
         <Text className="font-semibold text-7xl tabular-nums tracking-tighter">
@@ -268,7 +295,10 @@ function RecordHeros({ record }: { record: RecordExercice }) {
   );
 }
 
-/** Une ligne par séance, la plus récente d'abord ; chacune ouvre son détail. */
+// Au-delà, « Tout afficher » : la liste repoussait les pourcentages loin sous le pli.
+const SEANCES_VISIBLES = 5;
+
+/** Une ligne par séance, la plus récente d'abord ; chacune ouvre son relevé. */
 function Seances({
   historique,
   onOuvrir,
@@ -276,27 +306,39 @@ function Seances({
   historique: HistoriqueExercice;
   onOuvrir: (id: string) => void;
 }) {
+  const [tout, setTout] = useState(false);
+  const visibles = tout ? historique : historique.slice(0, SEANCES_VISIBLES);
   return (
-    <View className="overflow-hidden rounded-lg border border-border">
-      <View className="gap-0.5 p-4 pb-3">
-        <Text className="font-medium" accessibilityRole="header">
-          Historique
-        </Text>
-        <Text className="text-muted-foreground text-sm">Chaque séance mène à son relevé.</Text>
-      </View>
-      {historique.map((s) => {
-        const c = chiffresSeance(s);
-        return (
-          <View key={s.id}>
-            <Separator />
+    <Section
+      titre="Historique"
+      action={
+        historique.length > SEANCES_VISIBLES ? (
+          <Button
+            variant="ghost"
+            className="h-12 px-2 active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+            onPress={() => setTout((v) => !v)}
+          >
+            <Text className="text-muted-foreground">
+              {tout ? "Réduire" : `Tout afficher (${historique.length})`}
+            </Text>
+          </Button>
+        ) : undefined
+      }
+    >
+      <View>
+        {visibles.map((s) => {
+          const c = chiffresSeance(s);
+          return (
             <Pressable
+              key={s.id}
               onPress={() => onOuvrir(s.id)}
               accessibilityRole="button"
-              className="flex-row items-center gap-3 px-4 py-3 active:bg-accent"
+              accessibilityHint="Ouvre le relevé de la séance"
+              className="min-h-16 flex-row items-center gap-3 py-2 active:opacity-60"
             >
               <View className="flex-1 gap-0.5">
                 <View className="flex-row items-baseline justify-between gap-2">
-                  <Text className="font-medium" numberOfLines={1}>
+                  <Text className="font-semibold text-base" numberOfLines={1}>
                     {jour(s.debut)}
                   </Text>
                   <Text className="text-muted-foreground text-sm tabular-nums">
@@ -304,16 +346,16 @@ function Seances({
                     {c.unRm === null ? "" : ` · 1RM ${kg(Math.round(c.unRm))}`}
                   </Text>
                 </View>
-                <Text className="text-muted-foreground text-sm tabular-nums">
+                <Text className="text-muted-foreground text-sm tabular-nums" numberOfLines={1}>
                   {seriesTexte(s) || "Aucune série faite"}
                 </Text>
               </View>
-              <Icon as={ChevronRight} className="size-4 text-muted-foreground" />
+              <Icon as={ChevronRight} className="size-5 text-muted-foreground" />
             </Pressable>
-          </View>
-        );
-      })}
-    </View>
+          );
+        })}
+      </View>
+    </Section>
   );
 }
 
@@ -321,7 +363,7 @@ function Seances({
 function Pourcentages({ historique }: { historique: HistoriqueExercice }) {
   const unRm = recordsExercice(historique).find((r) => r.type === "UN_RM")?.valeur ?? 0;
   return (
-    <Carte
+    <Section
       titre="Pourcentages du 1RM"
       detail={
         unRm > 0
@@ -332,14 +374,14 @@ function Pourcentages({ historique }: { historique: HistoriqueExercice }) {
       {unRm > 0 ? (
         <View className="flex-row flex-wrap">
           {pourcentagesUnRm(unRm).map((r) => (
-            <View key={r.percent} className="w-1/2 flex-row justify-between py-0.5 pr-6">
+            <View key={r.percent} className="w-1/2 flex-row justify-between py-1 pr-6">
               <Text className="text-muted-foreground text-sm">{r.percent} %</Text>
               <Text className="text-sm tabular-nums">{kg(r.kg)}</Text>
             </View>
           ))}
         </View>
       ) : null}
-    </Carte>
+    </Section>
   );
 }
 
@@ -347,7 +389,7 @@ function Pourcentages({ historique }: { historique: HistoriqueExercice }) {
 function ParReps({ historique }: { historique: HistoriqueExercice }) {
   const parReps = meilleureChargeParReps(historique);
   return (
-    <Carte titre="Meilleure charge par répétitions">
+    <Section titre="Meilleure charge par répétitions">
       <View className="flex-row flex-wrap gap-2">
         {Array.from({ length: 12 }, (_, i) => i + 1).map((reps) => {
           const v = parReps.get(reps);
@@ -355,8 +397,8 @@ function ParReps({ historique }: { historique: HistoriqueExercice }) {
             <View
               key={reps}
               className={cn(
-                "w-[22%] grow items-center rounded-lg border border-border px-1 py-1.5",
-                !v && "border-dashed",
+                "w-[22%] grow items-center rounded-xl px-1 py-2",
+                v ? "bg-secondary" : "border border-border border-dashed",
               )}
             >
               <Text className="text-muted-foreground text-xs">{reps} rép.</Text>
@@ -367,6 +409,6 @@ function ParReps({ historique }: { historique: HistoriqueExercice }) {
           );
         })}
       </View>
-    </Carte>
+    </Section>
   );
 }
