@@ -1,36 +1,29 @@
-import { deplacerExercice, type ExerciceEnCours, groupeDe } from "@better-lift/shared";
 import { useRouter } from "expo-router";
 import { GripVertical } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import DraggableFlatList, { ScaleDecorator } from "react-native-draggable-flatlist";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { useSeance } from "@/lib/seance";
+import { lireReorganisation } from "@/lib/reorganisation";
 import { cn } from "@/lib/utils";
 
-/** Une clé stable par exercice, même quand le même mouvement revient deux fois. */
-function avecCles(exercices: ExerciceEnCours[]) {
-  const vus = new Map<string, number>();
-  return exercices.map((e, i) => {
-    const n = (vus.get(e.slug) ?? 0) + 1;
-    vus.set(e.slug, n);
-    return { cle: `${e.slug}#${n}`, i, e };
-  });
-}
-
 /**
- * Réorganiser les exercices de la séance : une liste compacte, sans les
- * séries, où l'on glisse un exercice par sa poignée — ou par un appui long.
- * Chaque dépôt s'écrit aussitôt dans le brouillon.
+ * Réorganiser des exercices — de la séance ou de l'éditeur de routine : une liste compacte,
+ * sans les séries, où l'on glisse un exercice par sa poignée — ou par un appui long. Chaque
+ * dépôt s'applique aussitôt chez l'appelant (`lib/reorganisation.ts`).
  */
 export default function Reorganiser() {
   const router = useRouter();
-  const { seance, modifier } = useSeance();
-  if (!seance) return <Ecran className="flex-1 bg-background" />;
-  // La lettre du superset de chaque exercice ; un exercice glissé rejoint le groupe où il tombe.
-  const lettres = seance.exercices.map((_, i) => groupeDe(seance.exercices, i)?.lettre ?? null);
+  const [reorganisation] = useState(lireReorganisation);
+  const [elements, setElements] = useState(() => reorganisation?.elements ?? []);
+  // Rouvert sans appelant (rechargement à chaud) : rien à réorganiser.
+  useEffect(() => {
+    if (!reorganisation) router.back();
+  }, [reorganisation, router]);
+  if (!reorganisation) return <Ecran className="flex-1 bg-background" />;
 
   return (
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
@@ -46,9 +39,11 @@ export default function Reorganiser() {
         Glisse un exercice par sa poignée pour le déplacer.
       </Text>
       <DraggableFlatList
-        data={avecCles(seance.exercices)}
+        data={elements}
         keyExtractor={(x) => x.cle}
-        onDragEnd={({ from, to }) => modifier(deplacerExercice(seance, from, to))}
+        onDragEnd={({ from, to }) => {
+          if (from !== to) setElements(reorganisation.deplacer(from, to));
+        }}
         renderItem={({ item, drag, isActive }) => (
           <ScaleDecorator>
             <Pressable
@@ -60,25 +55,25 @@ export default function Reorganiser() {
                 isActive && "bg-secondary",
               )}
             >
-              {lettres[item.i] ? (
+              {item.lettre ? (
                 <Text
                   className="min-w-3 font-bold text-muted-foreground text-sm"
-                  accessibilityLabel={`Superset ${lettres[item.i]}`}
+                  accessibilityLabel={`Superset ${item.lettre}`}
                 >
-                  {lettres[item.i]}
+                  {item.lettre}
                 </Text>
               ) : null}
               <Text className="flex-1 font-semibold text-base" numberOfLines={1}>
-                {item.e.nom}
+                {item.nom}
               </Text>
               <Text className="text-muted-foreground text-sm">
-                {item.e.series.length} {item.e.series.length > 1 ? "séries" : "série"}
+                {item.nbSeries} {item.nbSeries > 1 ? "séries" : "série"}
               </Text>
               <Pressable
                 onPressIn={drag}
                 hitSlop={8}
                 className="h-13 w-11 items-center justify-center"
-                accessibilityLabel={`Déplacer ${item.e.nom}`}
+                accessibilityLabel={`Déplacer ${item.nom}`}
               >
                 <Icon as={GripVertical} className="size-5 text-muted-foreground" />
               </Pressable>

@@ -6,6 +6,7 @@ import {
   avecPrecedents,
   defaireSuperset,
   delierExercice,
+  deplacerExercice,
   groupes,
   lierExercices,
   marquerReposSignale,
@@ -39,6 +40,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { attendreChoix } from "@/lib/choix-exercices";
 import { useConfirmer, useFeuille } from "@/lib/confirmation";
+import { ouvrirReorganisation, versElements } from "@/lib/reorganisation";
 import { chargerPrecedents, optionsPreferences } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
 import { useMaintenant } from "@/lib/temps";
@@ -89,6 +91,28 @@ export default function Seance() {
     courante.current = apres;
     modifier(apres);
     return apres;
+  };
+
+  /**
+   * La modale « Réorganiser » lit la liste déposée ici ; chaque dépôt passe par `changer`,
+   * puis la liste se relit depuis la séance du moment.
+   */
+  const elements = (x: SeanceEnCours) => {
+    const vus = new Map<string, number>();
+    const cles = x.exercices.map((e) => {
+      const n = (vus.get(e.slug) ?? 0) + 1;
+      vus.set(e.slug, n);
+      return `${e.slug}#${n}`;
+    });
+    return versElements(x.exercices, cles);
+  };
+  const reorganiser = () => {
+    if (!courante.current) return;
+    ouvrirReorganisation(elements(courante.current), (de, vers) => {
+      const apres = changer((x) => deplacerExercice(x, de, vers));
+      return apres ? elements(apres) : [];
+    });
+    router.push("/reorganiser");
   };
 
   // L'écran RELIT le disque à chaque affichage (§ 8) : c'est le même chemin
@@ -280,7 +304,7 @@ export default function Seance() {
                   onRetirerSerie={(iS) => changer((s) => retirerSerie(s, iE, iS))}
                   onNote={(note) => changer((s) => modifierNote(s, iE, note))}
                   onRepos={(sec) => changer((s) => modifierReposExercice(s, iE, sec))}
-                  onReorganiser={() => router.push("/reorganiser")}
+                  onReorganiser={reorganiser}
                   onOuvrir={() =>
                     router.push({ pathname: "/exercice/[slug]", params: { slug: e.slug } })
                   }
