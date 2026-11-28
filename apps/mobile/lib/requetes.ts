@@ -284,6 +284,10 @@ async function joindre<T>(appel: () => Promise<T>): Promise<T> {
   }
 }
 
+// Les écritures de routine n'ont pas de file d'envoi : hors ligne, elles échouent tout de
+// suite (« injoignable ») au lieu d'attendre en pause le retour du réseau, qui les rejouerait
+// derrière le dos de l'écran, ou laisserait un `mutateAsync` attendre pour toujours.
+
 /**
  * La routine reprend la séance du jour, depuis la fin. Invalide `["routines"]`
  * en entier : la liste (nombre de séries, durée) comme le détail.
@@ -291,6 +295,7 @@ async function joindre<T>(appel: () => Promise<T>): Promise<T> {
 export function useMettreAJourRoutine() {
   const client = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, saisie }: { id: string; saisie: RoutineSaisie }) => {
       const res = await joindre(() => api.routines[":id"].$put({ param: { id }, json: saisie }));
       if (!res.ok) return echec(res, "La routine n'a pas pu être mise à jour.");
@@ -303,6 +308,7 @@ export function useMettreAJourRoutine() {
 export function useCreerRoutine() {
   const client = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async (saisie: RoutineSaisie) => {
       const res = await joindre(() => api.routines.$post({ json: saisie }));
       if (!res.ok) return echec(res, "La routine n'a pas pu être créée.");
@@ -319,6 +325,7 @@ export function useCreerRoutine() {
 export function useSupprimerRoutine() {
   const client = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async (id: string) => {
       const res = await joindre(() => api.routines[":id"].$delete({ param: { id } }));
       if (!res.ok && res.status !== 404) return echec(res, "La routine n'a pas pu être supprimée.");

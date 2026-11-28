@@ -68,6 +68,8 @@ export default function RootLayout() {
                     : "default",
                 })}
               />
+              {/* L'éditeur avant `[id]` : sinon « editer » serait lu comme un identifiant. */}
+              <Stack.Screen name="routine/editer" options={{ presentation: "modal" }} />
               {/* La page d'une routine, par-dessus les onglets. */}
               <Stack.Screen name="routine/[id]" />
               {/* L'historique entier et une séance passée, ouverts depuis Progrès. */}
