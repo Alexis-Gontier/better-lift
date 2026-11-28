@@ -1,11 +1,20 @@
 export { estAutorisee, normaliserListe } from "./allowlist.js";
 export { apercuExercices } from "./apercu.js";
 export {
+  ajouterExercices,
+  ajouterSerieBrouillon,
   type Brouillon,
   brouillonValide,
+  chargeInvalide,
   type ExerciceBrouillon,
   empreinte,
+  modifierRepos,
+  modifierSerieBrouillon,
   nouvelExercice,
+  remplacerExerciceBrouillon,
+  repsInvalides,
+  retirerExerciceBrouillon,
+  retirerSerieBrouillon,
   type SerieBrouillon,
   versBrouillon,
   versSaisie,
@@ -128,6 +137,7 @@ export {
   versEnvoi,
 } from "./seance.js";
 export {
+  deplacerAvecGroupes,
   type GroupeSuperset,
   groupeDe,
   groupes,

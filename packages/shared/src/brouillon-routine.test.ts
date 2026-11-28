@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  ajouterExercices,
+  ajouterSerieBrouillon,
   type Brouillon,
   brouillonValide,
   chargeInvalide,
   empreinte,
+  modifierRepos,
+  modifierSerieBrouillon,
   nouvelExercice,
+  remplacerExerciceBrouillon,
   repsInvalides,
+  retirerExerciceBrouillon,
+  retirerSerieBrouillon,
   versBrouillon,
   versSaisie,
 } from "./brouillon-routine.js";
@@ -173,5 +180,107 @@ describe("note et dossier", () => {
 
   it("un brouillon neuf n'a ni note ni dossier", () => {
     expect(versBrouillon(null, "metric")).toMatchObject({ note: "", dossierId: null });
+  });
+});
+
+describe("opérations du brouillon", () => {
+  const banc = { slug: "barbell-bench-press", nom: "Développé couché", image: null };
+  const curl = { slug: "barbell-curl", nom: "Curl à la barre", image: "https://cdn.example/c.jpg" };
+  const avec = (b: Brouillon): Brouillon => JSON.parse(JSON.stringify(b));
+  /** Le premier exercice ; le test échoue net s'il manque. */
+  const premier = (b: Brouillon) => {
+    const e = b.exercices[0];
+    if (!e) throw new Error("aucun exercice");
+    return e;
+  };
+
+  it("ajoute deux fois le même exercice comme deux entrées distinctes", () => {
+    const vide = versBrouillon(null, "metric");
+    const b = ajouterExercices(vide, [banc, banc]);
+    expect(b.exercices).toHaveLength(2);
+    expect(b.exercices[0]?.cle).not.toBe(b.exercices[1]?.cle);
+    expect(b.exercices.every((e) => e.series.length === 3)).toBe(true);
+    expect(vide.exercices).toHaveLength(0);
+  });
+
+  it("retirer un exercice d'un superset de deux défait le groupe", () => {
+    const base = ajouterExercices(versBrouillon(null, "metric"), [banc, curl]);
+    const lie: Brouillon = {
+      ...base,
+      exercices: base.exercices.map((e) => ({ ...e, supersetGroupe: 0 })),
+    };
+    const copie = avec(lie);
+    const b = retirerExerciceBrouillon(lie, 0);
+    expect(b.exercices).toHaveLength(1);
+    expect(b.exercices[0]?.slug).toBe("barbell-curl");
+    expect(b.exercices[0]?.supersetGroupe).toBeNull();
+    expect(lie).toEqual(copie);
+  });
+
+  it("remplacer garde la forme et efface les valeurs", () => {
+    const lu = versBrouillon(routine, "metric");
+    const avant = { ...premier(lu), supersetGroupe: 1 };
+    const b0: Brouillon = { ...lu, exercices: [avant] };
+    const copie = avec(b0);
+    const e = premier(remplacerExerciceBrouillon(b0, 0, curl));
+    expect(e).toMatchObject({
+      cle: avant.cle,
+      repos: "180",
+      supersetGroupe: 1,
+      slug: "barbell-curl",
+      nom: "Curl à la barre",
+      image: "https://cdn.example/c.jpg",
+    });
+    expect(e.series).toEqual([
+      { type: "ECHAUFFEMENT", reps: "", charge: "" },
+      { type: "NORMALE", reps: "", charge: "" },
+    ]);
+    expect(b0).toEqual(copie);
+  });
+
+  it("ajouter une série copie la dernière en série normale", () => {
+    const lu = versBrouillon(routine, "metric");
+    const un: Brouillon = {
+      ...lu,
+      exercices: [{ ...premier(lu), series: premier(lu).series.slice(0, 1) }],
+    };
+    const b = ajouterSerieBrouillon(un, 0);
+    expect(b.exercices[0]?.series[1]).toEqual({ type: "NORMALE", reps: "10", charge: "40" });
+    expect(un.exercices[0]?.series).toHaveLength(1);
+  });
+
+  it("ajouter une série à un exercice sans série en crée une vide", () => {
+    const lu = versBrouillon(routine, "metric");
+    const sans: Brouillon = { ...lu, exercices: [{ ...premier(lu), series: [] }] };
+    expect(ajouterSerieBrouillon(sans, 0).exercices[0]?.series).toEqual([
+      { type: "NORMALE", reps: "", charge: "" },
+    ]);
+  });
+
+  it("sans série, la routine ne peut plus s'enregistrer", () => {
+    let b = versBrouillon(routine, "metric");
+    b = retirerSerieBrouillon(b, 0, 1);
+    expect(valide(b)).toBe(true);
+    b = retirerSerieBrouillon(b, 0, 0);
+    expect(b.exercices[0]?.series).toHaveLength(0);
+    expect(valide(b)).toBe(false);
+  });
+
+  it("modifier une série ne touche qu'elle", () => {
+    const lu = versBrouillon(routine, "metric");
+    const copie = avec(lu);
+    const b = modifierSerieBrouillon(lu, 0, 1, { charge: "85" });
+    expect(b.exercices[0]?.series).toEqual([
+      { type: "ECHAUFFEMENT", reps: "10", charge: "40" },
+      { type: "NORMALE", reps: "6", charge: "85" },
+    ]);
+    expect(lu).toEqual(copie);
+  });
+
+  it("modifier le repos ne touche que cet exercice", () => {
+    const lu = ajouterExercices(versBrouillon(routine, "metric"), [curl]);
+    const b = modifierRepos(lu, 1, "90");
+    expect(b.exercices.map((e) => e.repos)).toEqual(["180", "90"]);
+    expect(lu.exercices[1]?.repos).toBe("");
   });
 });
