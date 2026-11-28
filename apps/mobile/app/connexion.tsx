@@ -65,20 +65,24 @@ export default function Connexion() {
         >
           {/* Le logo occupe le haut, que le formulaire laisse libre ; le clavier le resserre. */}
           <View className="flex-1 items-center justify-center gap-3 py-6">
-            <Logo taille={72} />
-            <Text className="font-semibold text-xl">better-lift</Text>
+            <Logo taille={88} />
+            <Text className="font-bold text-2xl tracking-tight">better-lift</Text>
           </View>
           <View className="gap-1">
-            <Text className="font-semibold text-2xl" accessibilityRole="header">
+            <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
               Connexion
             </Text>
-            <Text className="text-muted-foreground">Pas de compte ? Il se crée depuis le web.</Text>
+            <Text className="text-base text-muted-foreground">
+              Pas de compte ? Il se crée depuis le web.
+            </Text>
           </View>
           <View className="gap-2">
-            <Label nativeID="libelle-email">Adresse e-mail</Label>
+            <Label nativeID="libelle-email" className="font-semibold">
+              Adresse e-mail
+            </Label>
             <Input
               aria-labelledby="libelle-email"
-              className={cn("h-12", invalide && "border-destructive")}
+              className={cn("h-14 rounded-xl px-4 text-base", invalide && "border-destructive")}
               placeholder="toi@exemple.fr"
               autoCapitalize="none"
               autoCorrect={false}
@@ -93,12 +97,17 @@ export default function Connexion() {
             />
           </View>
           <View className="gap-2">
-            <Label nativeID="libelle-mdp">Mot de passe</Label>
+            <Label nativeID="libelle-mdp" className="font-semibold">
+              Mot de passe
+            </Label>
             <View>
               <Input
                 ref={champMotDePasse}
                 aria-labelledby="libelle-mdp"
-                className={cn("h-12 pr-12", invalide && "border-destructive")}
+                className={cn(
+                  "h-14 rounded-xl pr-14 pl-4 text-base",
+                  invalide && "border-destructive",
+                )}
                 autoCapitalize="none"
                 autoComplete="current-password"
                 secureTextEntry={!visible}
@@ -114,7 +123,7 @@ export default function Connexion() {
                   visible ? "Masquer le mot de passe" : "Afficher le mot de passe"
                 }
                 accessibilityState={{ selected: visible }}
-                className="absolute top-0 right-0 bottom-0 w-12 items-center justify-center"
+                className="absolute top-0 right-0 bottom-0 w-14 items-center justify-center active:opacity-60"
               >
                 <Icon as={visible ? EyeOff : Eye} className="size-5 text-muted-foreground" />
               </Pressable>
@@ -125,8 +134,10 @@ export default function Connexion() {
               </Text>
             ) : null}
           </View>
-          <Button className="h-12" onPress={seConnecter} disabled={enCours}>
-            <Text>{enCours ? "Connexion…" : "Se connecter"}</Text>
+          <Button className="h-14 rounded-full" onPress={seConnecter} disabled={enCours}>
+            <Text className="font-semibold text-base">
+              {enCours ? "Connexion…" : "Se connecter"}
+            </Text>
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>
