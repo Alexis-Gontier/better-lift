@@ -9,26 +9,24 @@ import {
   type HistoriqueExercice,
   meilleureChargeParReps,
   pourcentagesUnRm,
-  type RecordExercice,
   recordsExercice,
   type TypeRecord,
 } from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, ChevronRight, PersonStanding, TrendingUp } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { CarteMuscles } from "@/components/routine/carte-muscles";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
-import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { FUSEAU } from "@/lib/fuseau";
 import { optionsExercice, optionsHistoriqueExercice } from "@/lib/requetes";
-import { SYSTEME_UNITES, UNITE } from "@/lib/unites";
+import { SYSTEME_UNITES } from "@/lib/unites";
 import { cn } from "@/lib/utils";
 
 type Seance = HistoriqueExercice[number];
@@ -49,16 +47,15 @@ const seriesTexte = (s: Seance) =>
 
 /**
  * La page d'un exercice, comme celle d'une routine : l'animation en tuile, le nom en titre,
- * puis les records, les séances (chacune mène à son relevé), les pourcentages du 1RM et la
- * meilleure charge par nombre de répétitions. Le corps s'ouvre en feuille depuis l'en-tête.
- * Sans courbe de progression : en salle, on lit des chiffres ; la courbe reste sur le web.
+ * les muscles travaillés, puis ses chiffres en grille, la courbe du 1RM estimé séance après
+ * séance, les séances (chacune mène à son relevé), les pourcentages du 1RM et la meilleure
+ * charge par nombre de répétitions.
  */
 export default function PageExercice() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const fiche = useQuery(optionsExercice(slug));
   const historique = useQuery(optionsHistoriqueExercice(slug));
-  const [muscles, setMuscles] = useState(false);
 
   const entete = (
     <View className="h-14 flex-row items-center justify-between px-2">
@@ -71,17 +68,6 @@ export default function PageExercice() {
       >
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
-      {fiche.data ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
-          onPress={() => setMuscles(true)}
-          accessibilityLabel="Muscles travaillés"
-        >
-          <Icon as={PersonStanding} className="size-6 text-foreground" />
-        </Button>
-      ) : null}
     </View>
   );
 
@@ -109,6 +95,10 @@ export default function PageExercice() {
               {[e.equipement, e.cible].filter(Boolean).join(" · ")}
             </Text>
           </View>
+          <CarteMuscles
+            exercices={[{ musclePrincipal: e.cible, musclesSecondaires: e.secondaires }]}
+            nu
+          />
         </View>
         {historique.isPending ? (
           historique.fetchStatus === "paused" ? (
@@ -127,7 +117,8 @@ export default function PageExercice() {
           <Vide titre="Pas encore fait" message="Ses records et ses séances apparaîtront ici." />
         ) : (
           <>
-            <Records historique={h} />
+            <Chiffres historique={h} />
+            <Progression historique={h} />
             <Seances
               historique={h}
               onOuvrir={(id) => router.push({ pathname: "/historique/[id]", params: { id } })}
@@ -144,21 +135,6 @@ export default function PageExercice() {
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       {entete}
       {corps()}
-      <FeuilleBasse visible={muscles} onFermer={() => setMuscles(false)}>
-        <View className="gap-3 px-2 pb-2">
-          <Text className="font-semibold text-lg" accessibilityRole="header">
-            Muscles travaillés
-          </Text>
-          {fiche.data ? (
-            <CarteMuscles
-              exercices={[
-                { musclePrincipal: fiche.data.cible, musclesSecondaires: fiche.data.secondaires },
-              ]}
-              nu
-            />
-          ) : null}
-        </View>
-      </FeuilleBasse>
     </Ecran>
   );
 }
@@ -212,85 +188,156 @@ function Execution({ exercice }: { exercice: ExerciceDetail }) {
   );
 }
 
+const dateCourte = (iso: string) => formatJourCourt(iso, FUSEAU);
+
 /**
- * Les records : le record héros en grand, au contour du record — la meilleure
- * charge, ou les répétitions au poids du corps — puis les autres et le nombre de séances.
+ * Les records en grille, comme la page d'une routine : la meilleure charge (ou les
+ * répétitions au poids du corps), le 1RM estimé, la meilleure série et le nombre de séances,
+ * chacun daté.
  */
-function Records({ historique }: { historique: HistoriqueExercice }) {
+function Chiffres({ historique }: { historique: HistoriqueExercice }) {
   const records = recordsExercice(historique);
   const record = (type: TypeRecord) => records.find((x) => x.type === type);
-  const heros = record("CHARGE") ?? record("REPS");
+  const charge = record("CHARGE");
+  const reps = record("REPS");
+  const unRm = record("UN_RM");
+  const volume = record("VOLUME");
   const derniere = historique[0];
-  const autres = [
-    ...(record("UN_RM") && heros?.type === "CHARGE"
-      ? [{ libelle: "1RM estimé", r: record("UN_RM"), valeur: (v: number) => kg(Math.round(v)) }]
-      : []),
-    ...(record("VOLUME") ? [{ libelle: "Meilleure série", r: record("VOLUME"), valeur: kg }] : []),
-  ].map(({ libelle, r, valeur }) => ({
-    libelle,
-    valeur: r ? valeur(r.valeur) : "—",
-    indice: r ? dateCourte(r.date) : "",
-  }));
-  const colonnes = [
-    ...autres,
-    {
-      libelle: "Séances",
-      valeur: String(historique.length),
-      indice: derniere ? `dern. ${dateCourte(derniere.debut)}` : "",
-    },
-  ];
   return (
-    <Section titre="Records">
-      {heros ? <RecordHeros record={heros} /> : null}
-      <View className="flex-row">
-        {colonnes.map((c) => (
-          <View key={c.libelle} className="flex-1 gap-0.5">
-            <Text className="text-muted-foreground text-xs">{c.libelle}</Text>
-            <Text className="font-semibold text-lg tabular-nums">{c.valeur}</Text>
-            <Text className="text-muted-foreground text-xs">{c.indice}</Text>
+    <View className="flex-row flex-wrap gap-y-5">
+      {charge ? (
+        <Chiffre
+          libelle="Meilleure charge"
+          valeur={`${kg(charge.valeur)} × ${charge.reps}`}
+          indice={dateCourte(charge.date)}
+        />
+      ) : (
+        <Chiffre
+          libelle="Répétitions"
+          valeur={reps ? String(reps.valeur) : "—"}
+          indice={reps ? dateCourte(reps.date) : ""}
+        />
+      )}
+      <Chiffre
+        libelle="1RM estimé"
+        valeur={unRm ? kg(Math.round(unRm.valeur)) : "—"}
+        indice={unRm ? dateCourte(unRm.date) : ""}
+      />
+      <Chiffre
+        libelle="Meilleure série"
+        valeur={volume ? kg(volume.valeur) : "—"}
+        indice={volume ? dateCourte(volume.date) : ""}
+      />
+      <Chiffre
+        libelle="Séances"
+        valeur={String(historique.length)}
+        indice={derniere ? `dern. ${dateCourte(derniere.debut)}` : ""}
+      />
+    </View>
+  );
+}
+
+function Chiffre({ libelle, valeur, indice }: { libelle: string; valeur: string; indice: string }) {
+  return (
+    <View className="w-1/2 items-center gap-0.5">
+      <Text className="text-muted-foreground text-sm" numberOfLines={1}>
+        {libelle}
+      </Text>
+      <Text className="font-bold text-2xl tabular-nums" numberOfLines={1}>
+        {valeur}
+      </Text>
+      <Text className="text-muted-foreground text-xs" numberOfLines={1}>
+        {indice}
+      </Text>
+    </View>
+  );
+}
+
+// Les dernières séances seulement : au-delà, les barres deviendraient des fils.
+const SEANCES_COURBE = 20;
+const HAUTEUR_COURBE = 120;
+
+type PointCourbe = { s: Seance; unRm: number; charge: number | null; volume: number };
+
+/**
+ * Le 1RM estimé séance après séance, en barres comme les semaines de Progrès : un appui
+ * montre les chiffres de la séance. Le pied de l'échelle part sous le plus faible, sans
+ * quoi 80 et 90 kg auraient presque la même hauteur.
+ */
+function Progression({ historique }: { historique: HistoriqueExercice }) {
+  const [choisie, setChoisie] = useState<number | null>(null);
+  const points: PointCourbe[] = [];
+  for (const s of historique.slice(0, SEANCES_COURBE)) {
+    const c = chiffresSeance(s);
+    if (c.unRm !== null) points.unshift({ s, unRm: c.unRm, charge: c.charge, volume: c.volume });
+  }
+  if (points.length < 2) return null;
+  const index = choisie ?? points.length - 1;
+  const point = points[index];
+  const valeurs = points.map((p) => p.unRm);
+  const haut = Math.max(...valeurs);
+  const bas = Math.min(...valeurs);
+  const hauteur = (v: number) =>
+    haut === bas ? HAUTEUR_COURBE : HAUTEUR_COURBE * (0.25 + (0.75 * (v - bas)) / (haut - bas));
+  const premiere = points[0];
+  const derniere = points[points.length - 1];
+  return (
+    <Section titre="Progression" detail="Le 1RM estimé à chaque séance">
+      {point ? (
+        <View className="gap-3">
+          <Text className="text-muted-foreground">
+            {index === points.length - 1 ? "Dernière séance" : jour(point.s.debut)}
+          </Text>
+          <View className="flex-row gap-6">
+            <ChiffreLigne libelle="1RM estimé" valeur={kg(Math.round(point.unRm))} />
+            <ChiffreLigne
+              libelle="Charge max"
+              valeur={point.charge === null ? "—" : kg(point.charge)}
+            />
+            <ChiffreLigne libelle="Volume" valeur={kg(point.volume)} />
           </View>
-        ))}
+        </View>
+      ) : null}
+      <View className="gap-2">
+        <View className="flex-row items-end" style={{ height: HAUTEUR_COURBE }}>
+          {points.map((p, i) => (
+            <Pressable
+              key={p.s.id}
+              onPress={() => setChoisie(i)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: i === index }}
+              accessibilityLabel={`${jour(p.s.debut)} : 1RM estimé ${kg(Math.round(p.unRm))}`}
+              className="flex-1 justify-end px-0.5"
+              style={{ height: HAUTEUR_COURBE }}
+            >
+              <View
+                className={cn(
+                  "rounded-sm",
+                  i === index ? "bg-foreground" : "bg-muted-foreground opacity-50",
+                )}
+                style={{ height: hauteur(p.unRm) }}
+              />
+            </Pressable>
+          ))}
+        </View>
+        <View className="flex-row justify-between">
+          <Text className="text-muted-foreground text-xs">
+            {premiere ? dateCourte(premiere.s.debut) : ""}
+          </Text>
+          <Text className="text-muted-foreground text-xs">
+            {derniere ? dateCourte(derniere.s.debut) : ""}
+          </Text>
+        </View>
       </View>
     </Section>
   );
 }
 
-const dateCourte = (iso: string) => formatJourCourt(iso, FUSEAU);
-
-/** Le record mis en avant : son chiffre en grand, les répétitions à côté, sa date en haut. */
-function RecordHeros({ record }: { record: RecordExercice }) {
-  const charge = record.type === "CHARGE";
+function ChiffreLigne({ libelle, valeur }: { libelle: string; valeur: string }) {
   return (
-    <View
-      className="gap-2 rounded-2xl bg-record-surface p-4"
-      accessibilityLabel={
-        charge
-          ? `Meilleure charge : ${kg(record.valeur)} × ${record.reps}, le ${formatJourSemaine(record.date, FUSEAU)}`
-          : `Meilleures répétitions : ${record.valeur}, le ${formatJourSemaine(record.date, FUSEAU)}`
-      }
-    >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1.5">
-          <Icon as={TrendingUp} className="size-4 text-record" />
-          <Text className="font-semibold text-record text-sm">
-            {charge ? "Meilleure charge" : "Répétitions"}
-          </Text>
-        </View>
-        <Text className="text-muted-foreground text-sm">{dateCourte(record.date)}</Text>
-      </View>
-      <View className="flex-row items-end gap-2.5">
-        <Text className="font-semibold text-7xl tabular-nums tracking-tighter">
-          {charge ? chargeEnTexte(record.valeur, SYSTEME_UNITES) : record.valeur}
-        </Text>
-        <View className="pb-2.5">
-          <Text className="font-semibold text-muted-foreground text-xl">
-            {charge ? UNITE : "rép."}
-          </Text>
-          {charge ? (
-            <Text className="font-semibold text-xl tabular-nums">× {record.reps}</Text>
-          ) : null}
-        </View>
-      </View>
+    <View className="gap-0.5">
+      <Text className="text-muted-foreground text-sm">{libelle}</Text>
+      <Text className="font-bold text-xl tabular-nums">{valeur}</Text>
     </View>
   );
 }
