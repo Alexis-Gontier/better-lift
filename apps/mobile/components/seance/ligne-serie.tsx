@@ -85,9 +85,12 @@ export function LigneSerie({
   };
 
   return (
-    <View
-      className={cn("min-h-13 flex-row items-center gap-2 rounded-md px-1", faite && "bg-muted")}
-    >
+    <View className="min-h-13 flex-row items-center gap-2 px-1">
+      {/* Le fond d'une série faite est monté d'emblée et joue sur l'opacité : sous Android,
+          un fond ajouté à une vue déjà affichée perd son arrondi. */}
+      <View
+        className={cn("absolute inset-0 rounded-lg bg-muted", faite ? "opacity-100" : "opacity-0")}
+      />
       {/* La ligne à faire : un liseré, là où l'œil revient entre deux séries. */}
       {etat === "prochaine" ? (
         <View className="absolute top-2.5 bottom-2.5 left-0 w-0.75 rounded-full bg-foreground" />
@@ -147,7 +150,7 @@ export function LigneSerie({
         onPress={valider}
         hitSlop={4}
         className={cn(
-          "h-10 w-10 items-center justify-center rounded-md border-2 border-input",
+          "h-10 w-10 items-center justify-center rounded-lg border-2 border-transparent bg-secondary",
           etat === "prochaine" && "border-foreground",
           faite && "border-primary bg-primary",
         )}
@@ -234,6 +237,14 @@ function Champ({
 
   return (
     <View className="h-10 flex-1">
+      {/* Le fond plein est monté d'emblée et s'efface sur une série faite : sous Android, un
+          fond ajouté à une vue déjà affichée perd son arrondi. */}
+      <View
+        className={cn(
+          "absolute inset-0 rounded-lg bg-secondary",
+          faite ? "opacity-0" : "opacity-100",
+        )}
+      />
       <Input
         ref={champ}
         value={texte ?? (saisie ? valeur : "")}
@@ -257,11 +268,10 @@ function Champ({
         maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE}
         accessibilityLabel={libelle}
         // Bordure de 2 dans tous les états : seule sa couleur change, la case ne
-        // bouge pas d'un pixel. À faire, un contour ; active, l'encre ; faite,
-        // elle se fond dans la ligne teintée.
+        // bouge pas d'un pixel. À faire, un fond plein sans contour ; active, l'encre ;
+        // faite, elle se fond dans la ligne teintée.
         className={cn(
-          "h-10 border-2 border-input bg-transparent px-1 py-0 text-center font-semibold text-lg leading-6 tabular-nums shadow-none dark:bg-transparent",
-          faite && "border-transparent",
+          "h-10 rounded-lg border-2 border-transparent bg-transparent px-1 py-0 text-center font-semibold text-lg leading-6 tabular-nums shadow-none dark:bg-transparent",
           actif && "border-foreground",
           invalide && "border-destructive",
         )}

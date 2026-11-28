@@ -43,7 +43,7 @@ type Exercices = readonly { musclePrincipal: string; musclesSecondaires: readonl
  * secondaires en gris, le reste au ton des filets. Le dessin attend des couleurs en valeur :
  * les tokens se lisent par `useCSSVariable`.
  */
-export function Silhouettes({ zones, echelle }: { zones: ZoneTravaillee[]; echelle: number }) {
+function Silhouettes({ zones, echelle }: { zones: ZoneTravaillee[]; echelle: number }) {
   const encre = useCSSVariable("--color-foreground") as string;
   const gris = useCSSVariable("--color-muscle-secondaire") as string;
   const corps = useCSSVariable("--color-border") as string;

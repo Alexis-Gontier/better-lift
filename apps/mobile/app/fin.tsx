@@ -106,14 +106,16 @@ export default function Fin() {
     return (
       <Ecran className="flex-1 bg-background p-4">
         <View className="flex-1 justify-center gap-2">
-          <Text className="font-semibold text-2xl" accessibilityRole="header">
+          <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
             Pas encore de série.
           </Text>
-          <Text className="text-muted-foreground">Valide au moins une série pour enregistrer.</Text>
+          <Text className="text-base text-muted-foreground">
+            Valide au moins une série pour enregistrer.
+          </Text>
         </View>
         <View className="flex-row gap-2">
-          <Button variant="outline" className="h-12 flex-1" onPress={reprendre}>
-            <Text>Reprendre</Text>
+          <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={reprendre}>
+            <Text className="font-semibold">Reprendre</Text>
           </Button>
           <Abandonner onPress={abandon} />
         </View>
@@ -152,31 +154,32 @@ export default function Fin() {
 
   return (
     <Ecran className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="gap-4 p-4">
+      <ScrollView contentContainerClassName="gap-6 px-4 pt-6 pb-4">
         <View className="gap-1">
           {/* Rien n'est encore enregistré : l'écran relit avant d'enregistrer. */}
-          <Text className="font-semibold text-2xl" accessibilityRole="header">
+          <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
             Fin de séance
           </Text>
-          <Text className="text-muted-foreground">{seance.nom}</Text>
+          <Text className="text-base text-muted-foreground">{seance.nom}</Text>
         </View>
 
-        <View className="rounded-lg border border-border">
-          <View className="flex-row border-border border-b">
+        {/* Ce qui se corrige est en tuile, d'un appui ; le reste se lit, sans cadre. */}
+        <View className="gap-4">
+          <View className="flex-row gap-3">
             <Corrigeable
               libelle="Date"
               valeur={formatJour(debut, FUSEAU)}
               onPress={() => setFeuille("date")}
-              className="flex-[1.6] rounded-tl-lg"
+              className="flex-[1.6]"
             />
             <Corrigeable
               libelle="Durée"
               valeur={formaterDuree(duree)}
               onPress={() => setFeuille("duree")}
-              className="flex-1 rounded-tr-lg border-border border-l"
+              className="flex-1"
             />
           </View>
-          <View className="flex-row">
+          <View className="flex-row px-1">
             <Chiffre libelle="Séries" valeur={String(seriesFaites)} />
             <Chiffre libelle="Volume" valeur={formaterCharge(volumeKg, SYSTEME_UNITES)} />
           </View>
@@ -191,7 +194,7 @@ export default function Fin() {
           value={seance.note ?? ""}
           onChangeText={(note) => modifier({ ...seance, note })}
           placeholder="Ajouter une note sur la séance…"
-          className="h-auto min-h-18 py-2"
+          className="h-auto min-h-18 rounded-xl py-2"
           multiline
           maxLength={1000}
           accessibilityLabel="Note de la séance"
@@ -207,7 +210,7 @@ export default function Fin() {
         ) : null}
       </ScrollView>
 
-      <View className="gap-2 border-border border-t p-4">
+      <View className="gap-3 px-4 pt-2 pb-4">
         {nonValidees > 0 ? (
           <Encart icone={CircleDashed} role="alert">
             {nonValidees === 1
@@ -221,12 +224,18 @@ export default function Fin() {
             Pas de réseau. La séance reste sur ton téléphone et partira seule au retour du réseau.
           </Encart>
         ) : null}
-        <Button className="h-12" disabled={enregistrement} onPress={() => void enregistrer()}>
-          <Text>{enregistrement ? "Enregistrement…" : "Enregistrer la séance"}</Text>
+        <Button
+          className="h-14 rounded-full"
+          disabled={enregistrement}
+          onPress={() => void enregistrer()}
+        >
+          <Text className="font-semibold text-base">
+            {enregistrement ? "Enregistrement…" : "Enregistrer la séance"}
+          </Text>
         </Button>
         <View className="flex-row gap-2">
-          <Button variant="ghost" className="h-12 flex-1" onPress={reprendre}>
-            <Text>Reprendre</Text>
+          <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={reprendre}>
+            <Text className="font-semibold">Reprendre</Text>
           </Button>
           <Abandonner onPress={abandon} />
         </View>
@@ -277,23 +286,23 @@ function MajRoutine({
   const [ouvert, setOuvert] = useState(false);
   const n = changements.length;
   return (
-    <View className="rounded-lg border border-border">
-      <View className="flex-row items-center gap-3 p-3">
-        <Text className="flex-1 font-medium">Mettre à jour « {nom} »</Text>
+    <View className="overflow-hidden rounded-2xl bg-card">
+      <View className="flex-row items-center gap-3 px-4 py-3">
+        <Text className="flex-1 font-semibold text-base">Mettre à jour « {nom} »</Text>
         <Switch
           value={active}
           onValueChange={onChange}
           accessibilityLabel={`Mettre à jour la routine ${nom}`}
           trackColorOnClassName="accent-primary"
           trackColorOffClassName="accent-input"
-          thumbColorClassName="accent-background"
+          thumbColorClassName="accent-foreground"
         />
       </View>
       <Pressable
         onPress={() => setOuvert((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: ouvert }}
-        className="flex-row items-center gap-1 border-border border-t px-3 py-2.5 active:bg-accent"
+        className="min-h-12 flex-row items-center gap-1 px-4 py-2.5 active:opacity-60"
       >
         <Text className="flex-1 text-muted-foreground text-sm">
           {n === 1 ? "1 changement" : `${n} changements`}
@@ -301,7 +310,7 @@ function MajRoutine({
         <Icon as={ouvert ? ChevronUp : ChevronDown} className="size-4 text-muted-foreground" />
       </Pressable>
       {ouvert ? (
-        <View className="gap-1 px-3 pb-3">
+        <View className="gap-1 px-4 pb-4">
           {changements.map((c) => (
             <Text key={c} className="text-sm">
               {c}
@@ -330,13 +339,13 @@ function Corrigeable({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${libelle} ${valeur}, modifier`}
-      className={cn("items-center gap-0.5 py-3 active:bg-accent", className)}
+      className={cn("gap-1 rounded-2xl bg-card px-4 py-3 active:opacity-60", className)}
     >
       <View className="flex-row items-center gap-1">
-        <Text className="text-muted-foreground text-xs">{libelle}</Text>
-        <Icon as={Pencil} className="size-3 text-muted-foreground" />
+        <Text className="flex-1 text-muted-foreground text-sm">{libelle}</Text>
+        <Icon as={Pencil} className="size-4 text-muted-foreground" />
       </View>
-      <Text className="font-semibold text-lg tabular-nums" numberOfLines={1}>
+      <Text className="font-bold text-lg tabular-nums" numberOfLines={1}>
         {valeur}
       </Text>
     </Pressable>
@@ -359,7 +368,7 @@ function FeuilleDuree({
   return (
     <FeuilleBasse visible onFermer={onFermer} glisser={false}>
       <View className="gap-3 px-2 pb-2">
-        <Text className="font-semibold text-lg" accessibilityRole="header">
+        <Text className="font-bold text-xl" accessibilityRole="header">
           Durée
         </Text>
         <View className="flex-row gap-2">
@@ -379,7 +388,7 @@ function FeuilleDuree({
           />
         </View>
         <Button
-          className="h-12"
+          className="h-12 rounded-full"
           disabled={h === 0 && m === 0}
           onPress={() => onValider((h * 60 + m) * 60)}
         >
@@ -409,11 +418,11 @@ function FeuilleDate({
   return (
     <FeuilleBasse visible onFermer={onFermer} glisser={false}>
       <View className="gap-3 px-2 pb-2">
-        <Text className="font-semibold text-lg" accessibilityRole="header">
+        <Text className="font-bold text-xl" accessibilityRole="header">
           Date
         </Text>
         <Roue libelles={jours} index={choix} onChange={setChoix} accessibilite="Jour" />
-        <Button className="h-12" onPress={() => onValider(choix)}>
+        <Button className="h-12 rounded-full" onPress={() => onValider(choix)}>
           <Text>Valider</Text>
         </Button>
       </View>
@@ -421,20 +430,20 @@ function FeuilleDate({
   );
 }
 
-/** Le danger en contour, la confirmation derrière. */
+/** Le danger dans le texte, la confirmation derrière. */
 function Abandonner({ onPress }: { onPress: () => void }) {
   return (
-    <Button variant="outline" className="h-12 flex-1 border-destructive" onPress={onPress}>
-      <Text className="text-destructive">Abandonner</Text>
+    <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={onPress}>
+      <Text className="font-semibold text-destructive">Abandonner</Text>
     </Button>
   );
 }
 
 function Chiffre({ libelle, valeur }: { libelle: string; valeur: string }) {
   return (
-    <View className="flex-1 items-center gap-0.5 py-3">
-      <Text className="text-muted-foreground text-xs">{libelle}</Text>
-      <Text className="font-semibold text-lg tabular-nums">{valeur}</Text>
+    <View className="flex-1 gap-0.5">
+      <Text className="text-muted-foreground text-sm">{libelle}</Text>
+      <Text className="font-bold text-xl tabular-nums">{valeur}</Text>
     </View>
   );
 }

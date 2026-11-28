@@ -29,14 +29,14 @@ export function BandeauRepos({
   return (
     <View
       style={{ paddingBottom: 8 + bottom }}
-      className="absolute right-0 bottom-0 left-0 border-border border-t bg-card"
+      className="absolute right-0 bottom-0 left-0 overflow-hidden rounded-t-3xl bg-card"
     >
       <View className="h-1 bg-secondary">
         {part === null ? null : (
-          <View className="h-1 bg-foreground" style={{ width: `${part * 100}%` }} />
+          <View className="h-1 bg-primary" style={{ width: `${part * 100}%` }} />
         )}
       </View>
-      <View className="flex-row items-center gap-2 px-3 pt-2">
+      <View className="flex-row items-center gap-2 px-3 pt-3">
         <Ajuster libelle="−15" accessibilite="Retirer 15 secondes" onPress={() => onAjuster(-15)} />
         <View className="flex-1 items-center">
           {/* Seul le libellé est annoncé, quand le repos se termine : sur tout le
@@ -56,8 +56,12 @@ export function BandeauRepos({
           </Text>
         </View>
         <Ajuster libelle="+15" accessibilite="Ajouter 15 secondes" onPress={() => onAjuster(15)} />
-        <Button className="h-12" onPress={onPasser}>
-          <Text maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE} numberOfLines={1}>
+        <Button className="h-12 rounded-full px-5" onPress={onPasser}>
+          <Text
+            maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE}
+            numberOfLines={1}
+            className="font-semibold"
+          >
             {fini ? "OK" : "Passer"}
           </Text>
         </Button>
@@ -82,7 +86,7 @@ function Ajuster({
   return (
     <Button
       variant="secondary"
-      className="h-12 min-w-14 px-3"
+      className="h-12 min-w-14 rounded-full px-3"
       onPress={onPress}
       accessibilityLabel={accessibilite}
     >

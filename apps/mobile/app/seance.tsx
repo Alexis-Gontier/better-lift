@@ -215,7 +215,7 @@ export default function Seance() {
       <ScrollView
         ref={defilement}
         // De la marge en bas : le bandeau de repos ne cache jamais la dernière série.
-        contentContainerClassName="px-3 pt-3 pb-48"
+        contentContainerClassName="px-4 pt-4 pb-48"
         keyboardShouldPersistTaps="handled"
         onScroll={(e) => {
           defilementY.current = e.nativeEvent.contentOffset.y;
@@ -293,16 +293,23 @@ export default function Seance() {
         })}
         <View className="gap-2">
           {/* Sans exercice, il n'y a pas de ✓ : ajouter devient l'action pleine. */}
-          <Button variant={vide ? "default" : "secondary"} className="h-12" onPress={ajouter}>
+          <Button
+            variant={vide ? "default" : "secondary"}
+            className="h-12 rounded-full"
+            onPress={ajouter}
+          >
             <Icon
               as={Plus}
               className={vide ? "size-5 text-primary-foreground" : "size-5 text-foreground"}
             />
-            <Text>Ajouter un exercice</Text>
+            <Text className="font-semibold">Ajouter un exercice</Text>
           </Button>
-          {/* Visible sans crier : un contour à la couleur du danger, la
-              confirmation derrière. */}
-          <Button variant="outline" className="h-12 border-destructive" onPress={abandonner}>
+          {/* Visible sans crier : le texte à la couleur du danger, la confirmation derrière. */}
+          <Button
+            variant="ghost"
+            className="h-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+            onPress={abandonner}
+          >
             <Icon as={Trash2} className="size-4 text-destructive" />
             <Text className="text-destructive">Abandonner la séance</Text>
           </Button>

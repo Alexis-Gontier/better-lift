@@ -10,7 +10,6 @@ import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
 import { type ExerciceChoisi, rendreChoix } from "@/lib/choix-exercices";
 import { optionsCatalogueComplet } from "@/lib/requetes";
@@ -57,13 +56,13 @@ export default function ChoisirExercices() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-12"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
           onPress={() => router.back()}
           accessibilityLabel="Fermer"
         >
           <Icon as={X} className="size-6 text-foreground" />
         </Button>
-        <Text className="flex-1 font-semibold text-xl" accessibilityRole="header">
+        <Text className="flex-1 font-bold text-xl" accessibilityRole="header">
           {unique ? "Remplacer l'exercice" : "Ajouter des exercices"}
         </Text>
       </View>
@@ -73,12 +72,12 @@ export default function ChoisirExercices() {
           value={filtre}
           onChangeText={setFiltre}
           placeholder="Chercher un exercice"
-          className="h-12 pl-10"
+          className="h-12 rounded-full pl-11"
           autoCorrect={false}
           returnKeyType="search"
           accessibilityLabel="Chercher un exercice"
         />
-        <View className="absolute top-0 bottom-3 left-7 justify-center" pointerEvents="none">
+        <View className="absolute top-0 bottom-3 left-8 justify-center" pointerEvents="none">
           <Icon as={Search} className="size-4.5 text-muted-foreground" />
         </View>
       </View>
@@ -104,22 +103,21 @@ export default function ChoisirExercices() {
           data={resultats}
           keyExtractor={(x) => x.slug}
           keyboardShouldPersistTaps="handled"
-          ItemSeparatorComponent={Filet}
           renderItem={({ item }) => {
             const coche = choix.some((c) => c.slug === item.slug);
             return (
               <Pressable
-                className="min-h-17 flex-row items-center gap-3 px-4 py-2 active:bg-accent"
+                className="min-h-18 flex-row items-center gap-4 px-4 py-2 active:opacity-60"
                 onPress={() => basculer({ slug: item.slug, nom: item.nom, image: item.image })}
                 accessibilityRole={unique ? "button" : "checkbox"}
                 accessibilityState={unique ? undefined : { checked: coche }}
               >
                 {/* Fond blanc : les images du catalogue sont dessinées sur blanc. */}
-                <View className="size-13 items-center justify-center overflow-hidden rounded-md bg-white">
+                <View className="size-14 items-center justify-center overflow-hidden rounded-lg bg-white">
                   {item.image ? (
                     <Image
                       source={{ uri: item.image }}
-                      style={{ width: 52, height: 52 }}
+                      style={{ width: 56, height: 56 }}
                       contentFit="cover"
                       cachePolicy="disk"
                     />
@@ -128,7 +126,7 @@ export default function ChoisirExercices() {
                   )}
                 </View>
                 <View className="flex-1">
-                  <Text className="font-medium" numberOfLines={2}>
+                  <Text className="font-semibold text-base" numberOfLines={2}>
                     {item.nom}
                   </Text>
                   <Text className="text-muted-foreground text-sm" numberOfLines={1}>
@@ -138,7 +136,7 @@ export default function ChoisirExercices() {
                 {unique ? null : (
                   <View
                     className={cn(
-                      "size-6.5 items-center justify-center rounded-md border-2 border-input",
+                      "size-7 items-center justify-center rounded-full border-2 border-input",
                       coche && "border-primary bg-primary",
                     )}
                   >
@@ -154,16 +152,14 @@ export default function ChoisirExercices() {
       )}
 
       {unique ? null : (
-        <View className="border-border border-t p-4">
-          <Button className="h-12" disabled={choix.length === 0} onPress={ajouter}>
-            <Text>{choix.length === 0 ? "Coche des exercices" : `Ajouter (${choix.length})`}</Text>
+        <View className="px-4 pt-2 pb-4">
+          <Button className="h-14 rounded-full" disabled={choix.length === 0} onPress={ajouter}>
+            <Text className="font-semibold text-base">
+              {choix.length === 0 ? "Coche des exercices" : `Ajouter (${choix.length})`}
+            </Text>
           </Button>
         </View>
       )}
     </Ecran>
   );
-}
-
-function Filet() {
-  return <Separator className="ml-4" />;
 }

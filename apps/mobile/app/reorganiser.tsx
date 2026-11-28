@@ -35,11 +35,11 @@ export default function Reorganiser() {
   return (
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       <View className="h-14 flex-row items-center px-4">
-        <Text className="flex-1 font-semibold text-xl" accessibilityRole="header">
+        <Text className="flex-1 font-bold text-xl" accessibilityRole="header">
           Réorganiser
         </Text>
-        <Button onPress={() => router.back()}>
-          <Text>OK</Text>
+        <Button className="h-10 rounded-full px-5" onPress={() => router.back()}>
+          <Text className="font-semibold">OK</Text>
         </Button>
       </View>
       <Text className="px-4 pb-2 text-muted-foreground text-sm">
@@ -56,7 +56,7 @@ export default function Reorganiser() {
               delayLongPress={200}
               disabled={isActive}
               className={cn(
-                "min-h-13 flex-row items-center gap-3 border-border border-b bg-background pl-4",
+                "min-h-14 flex-row items-center gap-3 bg-background pl-4",
                 isActive && "bg-secondary",
               )}
             >
@@ -68,7 +68,7 @@ export default function Reorganiser() {
                   {lettres[item.i]}
                 </Text>
               ) : null}
-              <Text className="flex-1 font-medium" numberOfLines={1}>
+              <Text className="flex-1 font-semibold text-base" numberOfLines={1}>
                 {item.e.nom}
               </Text>
               <Text className="text-muted-foreground text-sm">

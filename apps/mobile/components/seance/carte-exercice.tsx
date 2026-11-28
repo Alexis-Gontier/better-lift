@@ -53,8 +53,8 @@ const etatDe = (faite: boolean, prochaine: boolean): EtatSerie =>
 type Feuilles = { quoi: "menu" } | { quoi: "repos" } | { quoi: "serie"; iS: number } | null;
 
 /**
- * Un exercice de la séance : en-tête, deux puces (repos, note),
- * tableau des séries ; les actions rares dans le menu ⋮.
+ * Un exercice de la séance, sans cadre comme les autres listes : la vignette et le nom,
+ * deux puces (repos, note), le tableau des séries ; les actions rares dans le menu ⋮.
  */
 export function CarteExercice({
   exercice,
@@ -184,8 +184,8 @@ export function CarteExercice({
     // Une carte par exercice, comme les routines. L'écart vient de cette vue,
     // DANS le repère de superset, pour que son filet relie les membres ; une marge
     // posée sur la carte elle-même mangeait sa bordure du bas sous Android.
-    <View className="pb-3">
-      <View className="gap-2 rounded-lg border border-border bg-background px-3 py-3">
+    <View className="pb-8">
+      <View className="gap-3">
         <View className="flex-row items-center gap-3">
           {/* La vignette et le nom ouvrent la page de l'exercice, comme Hevy :
               l'animation s'y voit en grand. */}
@@ -193,36 +193,37 @@ export function CarteExercice({
             onPress={onOuvrir}
             accessibilityRole="button"
             accessibilityHint="Ouvre la page de l'exercice"
-            className="min-h-12 flex-1 flex-row items-center gap-3"
+            className="min-h-14 flex-1 flex-row items-center gap-4 active:opacity-60"
           >
             {gif ? (
               // Fond blanc : les GIF du catalogue sont dessinés sur blanc. En
               // vignette, l'animation distrait : elle ne joue pas.
-              <View className="size-10 overflow-hidden rounded-full bg-white">
+              <View className="size-14 overflow-hidden rounded-lg bg-white">
                 <Image
                   source={{ uri: gif }}
-                  style={{ width: 40, height: 40 }}
+                  style={{ width: 56, height: 56 }}
                   contentFit="cover"
                   cachePolicy="disk"
                   autoplay={false}
                 />
               </View>
             ) : (
-              <View className="size-10 items-center justify-center rounded-full bg-secondary">
-                <Icon as={Dumbbell} className="size-4.5 text-muted-foreground" />
+              <View className="size-14 items-center justify-center rounded-lg bg-secondary">
+                <Icon as={Dumbbell} className="size-6 text-muted-foreground" />
               </View>
             )}
-            <Text className="flex-1 font-semibold text-base" numberOfLines={2}>
+            <Text className="flex-1 font-bold text-base" numberOfLines={2}>
               {exercice.nom}
             </Text>
           </Pressable>
           <Button
             variant="ghost"
             size="icon"
+            className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
             onPress={() => setFeuille({ quoi: "menu" })}
             accessibilityLabel={`Actions pour ${exercice.nom}`}
           >
-            <Icon as={EllipsisVertical} className="size-5 text-muted-foreground" />
+            <Icon as={EllipsisVertical} className="size-6 text-foreground" />
           </Button>
         </View>
 
@@ -290,7 +291,7 @@ export function CarteExercice({
                   onPress={() => onRetirerSerie(i)}
                   accessibilityRole="button"
                   accessibilityLabel={`Supprimer la série ${i + 1}`}
-                  className="ml-2 w-24 items-center justify-center rounded-md bg-destructive active:opacity-80"
+                  className="ml-2 w-24 items-center justify-center rounded-lg bg-destructive active:opacity-80"
                 >
                   <Icon as={Trash2} className="size-5 text-white" />
                 </Pressable>
@@ -315,9 +316,9 @@ export function CarteExercice({
 
         {/* Pleine largeur, en gris plein : on le trouve sans le chercher, et
             il reste moins fort que la coche. */}
-        <Button variant="secondary" className="mt-1 h-12" onPress={onAjouterSerie}>
+        <Button variant="secondary" className="h-11 rounded-full" onPress={onAjouterSerie}>
           <Icon as={Plus} className="size-4 text-foreground" />
-          <Text>Ajouter une série</Text>
+          <Text className="font-semibold">Ajouter une série</Text>
         </Button>
 
         <Feuille
@@ -362,7 +363,7 @@ function Puce({
       onPress={onPress}
       // Puce de 32 : 8 au-dessus et dessous pour une cible de 48.
       hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      className="h-8 max-w-[70%] flex-row items-center gap-1.5 rounded-full bg-secondary px-3 active:bg-accent"
+      className="h-8 max-w-[70%] flex-row items-center gap-1.5 rounded-full bg-secondary px-3 active:opacity-60"
       accessibilityRole="button"
       accessibilityLabel={libelle}
     >
