@@ -72,7 +72,7 @@ export default function RootLayout() {
               <Stack.Screen name="routine/editer" options={{ presentation: "modal" }} />
               {/* La page d'une routine, par-dessus les onglets. */}
               <Stack.Screen name="routine/[id]" />
-              {/* Les réglages, ouverts depuis l'engrenage de l'accueil. */}
+              {/* Les réglages, ouverts depuis l'engrenage des Routines. */}
               <Stack.Screen name="reglages" />
               {/* L'historique entier et une séance passée, ouverts depuis Progrès. */}
               <Stack.Screen name="historique/index" />

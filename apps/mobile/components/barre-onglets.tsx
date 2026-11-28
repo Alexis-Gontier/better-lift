@@ -1,5 +1,5 @@
 import type { Tabs } from "expo-router";
-import { ChartColumn, Dumbbell, House, type LucideIcon } from "lucide-react-native";
+import { ChartColumn, Dumbbell, type LucideIcon } from "lucide-react-native";
 import type { ComponentProps } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,13 +12,12 @@ import { cn } from "@/lib/utils";
 type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
 const ONGLETS: Record<string, { libelle: string; icone: LucideIcon }> = {
-  index: { libelle: "Accueil", icone: House },
-  routines: { libelle: "Routines", icone: Dumbbell },
+  index: { libelle: "Routines", icone: Dumbbell },
   progres: { libelle: "Progrès", icone: ChartColumn },
 };
 
 /**
- * La barre d'onglets : la séance en cours au-dessus, puis les trois
+ * La barre d'onglets : la séance en cours au-dessus, puis les
  * onglets. L'onglet actif se marque par la forme — une pilule derrière l'icône,
  * le libellé en gras —, pas par la couleur (Material 3).
  */
