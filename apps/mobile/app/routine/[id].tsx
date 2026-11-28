@@ -11,7 +11,14 @@ import {
 } from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, Pencil, PersonStanding, Play } from "lucide-react-native";
+import {
+  ChevronLeft,
+  EllipsisVertical,
+  Pencil,
+  PersonStanding,
+  Play,
+  Trash2,
+} from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -22,13 +29,20 @@ import { RepereSuperset } from "@/components/seance/repere-superset";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { Feuille } from "@/components/ui/feuille";
 import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { useConfirmer, useInformer } from "@/lib/confirmation";
 import { useDemarrer } from "@/lib/demarrer";
 import { FUSEAU } from "@/lib/fuseau";
 import { dessinIcone } from "@/lib/icones-routine";
-import { optionsRoutine, optionsRoutines, useMettreAJourRoutine } from "@/lib/requetes";
+import {
+  optionsRoutine,
+  optionsRoutines,
+  useMettreAJourRoutine,
+  useSupprimerRoutine,
+} from "@/lib/requetes";
 import { SYSTEME_UNITES } from "@/lib/unites";
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -51,6 +65,25 @@ export default function PageRoutine() {
   const maj = useMettreAJourRoutine();
   const [choixIcone, setChoixIcone] = useState(false);
   const [muscles, setMuscles] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const supprimer = useSupprimerRoutine();
+  const confirmer = useConfirmer();
+  const informer = useInformer();
+
+  // Ses séances passées gardent leur place dans l'historique (le lien à la routine se vide).
+  const demanderSuppression = () =>
+    confirmer({
+      titre: `Supprimer « ${detail.data?.nom ?? "la routine"} » ?`,
+      message: "Ses séances passées restent dans l'historique.",
+      action: "Supprimer la routine",
+      icone: Trash2,
+      annuler: "Garder la routine",
+      onConfirmer: () =>
+        supprimer.mutate(id, {
+          onSuccess: () => router.back(),
+          onError: (e) => informer("Routine gardée", e.message),
+        }),
+    });
   // Le triangle plein : `fill` ne passe pas par les classes, on lit le token.
   const encre = useCSSVariable("--color-primary-foreground") as string;
 
@@ -65,18 +98,43 @@ export default function PageRoutine() {
       >
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
-      {/* Le corps, face et dos, s'ouvre en feuille : il n'encombre pas la page. */}
-      {(detail.data?.exercices.length ?? 0) > 0 ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
-          onPress={() => setMuscles(true)}
-          accessibilityLabel="Muscles travaillés"
-        >
-          <Icon as={PersonStanding} className="size-6 text-foreground" />
-        </Button>
-      ) : null}
+      <View className="flex-row">
+        {/* Le corps, face et dos, s'ouvre en feuille : il n'encombre pas la page. */}
+        {(detail.data?.exercices.length ?? 0) > 0 ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+            onPress={() => setMuscles(true)}
+            accessibilityLabel="Muscles travaillés"
+          >
+            <Icon as={PersonStanding} className="size-6 text-foreground" />
+          </Button>
+        ) : null}
+        {detail.data ? (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+              onPress={() => router.push({ pathname: "/routine/editer", params: { id } })}
+              accessibilityLabel="Modifier la routine"
+            >
+              <Icon as={Pencil} className="size-6 text-foreground" />
+            </Button>
+            {/* L'action rare et destructive à part, derrière le ⋮. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+              onPress={() => setMenu(true)}
+              accessibilityLabel="Plus d'actions"
+            >
+              <Icon as={EllipsisVertical} className="size-6 text-foreground" />
+            </Button>
+          </>
+        ) : null}
+      </View>
     </View>
   );
 
@@ -166,7 +224,7 @@ export default function PageRoutine() {
           ) : null}
         </View>
         {exercices.length === 0 ? (
-          <Vide titre="Routine vide" message="Ajoute-lui des exercices sur le web." />
+          <Vide titre="Routine vide" message="Ajoute-lui des exercices avec le crayon, en haut." />
         ) : (
           <>
             {routine.note ? <Text className="text-muted-foreground">{routine.note}</Text> : null}
@@ -211,6 +269,19 @@ export default function PageRoutine() {
           <CarteMuscles exercices={detail.data?.exercices ?? []} nu />
         </View>
       </FeuilleBasse>
+      <Feuille
+        visible={menu}
+        titre={detail.data?.nom}
+        options={[
+          {
+            libelle: "Supprimer la routine",
+            icone: Trash2,
+            danger: true,
+            onPress: demanderSuppression,
+          },
+        ]}
+        onFermer={() => setMenu(false)}
+      />
     </Ecran>
   );
 }

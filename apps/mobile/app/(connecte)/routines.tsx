@@ -1,7 +1,7 @@
 import { parDossier, type RoutineResume } from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { ArrowDownUp, LayoutGrid, List, Plus } from "lucide-react-native";
+import { ArrowDownUp, LayoutGrid, List, Play, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { DossierRoutines } from "@/components/accueil/dossier-routines";
@@ -31,6 +31,7 @@ import { optionsRoutines } from "@/lib/requetes";
  * sa page. La séance en cours s'affiche au-dessus de la barre d'onglets.
  */
 export default function Routines() {
+  const router = useRouter();
   const { vide } = useDemarrer();
   const [{ format, tri }, regler] = useAffichageRoutines();
   const [choixTri, setChoixTri] = useState(false);
@@ -38,10 +39,26 @@ export default function Routines() {
   return (
     <Ecran className="flex-1 bg-background" edges={["top"]}>
       <TitreOnglet titre="Routines" />
-      <View className="px-4 pb-1">
-        <Button variant="secondary" className="h-12 rounded-full" onPress={() => void vide()}>
+      <View className="flex-row gap-3 px-4 pb-1">
+        <Button
+          variant="secondary"
+          className="h-12 flex-1 rounded-full"
+          onPress={() => router.push("/routine/editer")}
+        >
           <Icon as={Plus} className="size-5 text-foreground" />
-          <Text className="font-semibold text-base">Séance vide</Text>
+          <Text className="font-semibold text-base" numberOfLines={1}>
+            Nouvelle routine
+          </Text>
+        </Button>
+        <Button
+          variant="secondary"
+          className="h-12 flex-1 rounded-full"
+          onPress={() => void vide()}
+        >
+          <Icon as={Play} className="size-5 text-foreground" />
+          <Text className="font-semibold text-base" numberOfLines={1}>
+            Séance vide
+          </Text>
         </Button>
       </View>
       <View className="flex-row items-center justify-between pr-2 pl-2">
@@ -100,7 +117,7 @@ function ListeRoutines({ format, tri }: { format: FormatRoutines; tri: TriRoutin
   }
   const { routines, dossiers } = requete.data;
   if (routines.length === 0) {
-    return <Vide titre="Pas encore de routine." message="Prépare-la sur le web." />;
+    return <Vide titre="Pas encore de routine." message="Crée-la avec « Nouvelle routine »." />;
   }
 
   // Le tri s'applique dans chaque dossier.
