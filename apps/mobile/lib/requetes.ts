@@ -299,6 +299,37 @@ export function useMettreAJourRoutine() {
   });
 }
 
+/** Créer une routine : rend l'identifiant de la nouvelle, pour ouvrir sa page. */
+export function useCreerRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (saisie: RoutineSaisie) => {
+      const res = await joindre(() => api.routines.$post({ json: saisie }));
+      if (!res.ok) return echec(res, "La routine n'a pas pu être créée.");
+      return (await res.json()) as { id: string };
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["routines"] }),
+  });
+}
+
+/**
+ * Supprimer une routine. Déjà absente (404) : le but est atteint. Son détail est retiré du
+ * cache, pas invalidé (il referait un GET, soit un 404). Ses séances passées restent.
+ */
+export function useSupprimerRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await joindre(() => api.routines[":id"].$delete({ param: { id } }));
+      if (!res.ok && res.status !== 404) return echec(res, "La routine n'a pas pu être supprimée.");
+    },
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: ["routines", "detail", id] });
+      void client.invalidateQueries({ queryKey: ["routines"] });
+    },
+  });
+}
+
 /** Les préférences du compte, gardées hors ligne : la séance lit le repos par défaut. */
 export function optionsPreferences() {
   return queryOptions({
