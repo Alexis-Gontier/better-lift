@@ -153,6 +153,7 @@ export {
   bornesPeriode,
   type ChargeZone,
   type ChiffresCles,
+  calendrierMois,
   chargeMuscles,
   chiffresCles,
   depuisPour,
