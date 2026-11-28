@@ -15,7 +15,6 @@ import {
   Dumbbell,
   EllipsisVertical,
   ListChecks,
-  PersonStanding,
   Trash2,
   Trophy,
 } from "lucide-react-native";
@@ -42,9 +41,10 @@ const BOUTON_ROND =
 const charge = (kg: number | null) => (kg === null ? "—" : formaterCharge(kg, SYSTEME_UNITES));
 
 /**
- * Une séance passée, en lecture : son nom en titre, ses chiffres, la note, chaque exercice
- * et ses séries face à la dernière fois. Les muscles s'ouvrent en feuille depuis l'en-tête ;
- * le menu ⋮ mène à la routine d'origine ou supprime la séance ; elle ne se corrige pas.
+ * Une séance passée, en lecture, comme celle de Strava : les muscles travaillés en tête, le
+ * nom et la note, quatre chiffres, puis les exercices en liste ; un exercice ouvre ses séries
+ * en feuille, face à la dernière fois. Le menu ⋮ mène à la routine d'origine ou supprime la
+ * séance ; elle ne se corrige pas.
  */
 export default function PageSeancePassee() {
   const router = useRouter();
@@ -55,7 +55,8 @@ export default function PageSeancePassee() {
   const confirmer = useConfirmer();
   const informer = useInformer();
   const seance = requete.data;
-  const [muscles, setMuscles] = useState(false);
+  // L'exercice dont les séries sont ouvertes en feuille, par position.
+  const [ouvert, setOuvert] = useState<number | null>(null);
   // Les muscles des exercices faits, comme l'en-tête de la séance.
   const faits = seance?.exercices.filter((e) => e.series.some((s) => s.faite)) ?? [];
 
@@ -113,17 +114,6 @@ export default function PageSeancePassee() {
         <Icon as={ChevronLeft} className="size-6 text-foreground" />
       </Button>
       <View className="flex-1" />
-      {seance && faits.length > 0 ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className={BOUTON_ROND}
-          onPress={() => setMuscles(true)}
-          accessibilityLabel="Muscles travaillés"
-        >
-          <Icon as={PersonStanding} className="size-6 text-foreground" />
-        </Button>
-      ) : null}
       {seance ? (
         <Button
           variant="ghost"
@@ -154,55 +144,59 @@ export default function PageSeancePassee() {
     }
 
     const exercices = seance.exercices;
+    const reps = exercices.reduce(
+      (n, e) => n + e.series.reduce((m, x) => m + (x.faite ? (x.reps ?? 0) : 0), 0),
+      0,
+    );
     return (
       <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
-        <View className="gap-5 pt-2">
-          <View className="gap-1">
-            <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
-              {seance.nom}
-            </Text>
-            <Text className="text-muted-foreground">
-              {majuscule(formatJourSemaine(seance.debut, FUSEAU, true))} à{" "}
-              {formatHeure(seance.debut, FUSEAU)}
-            </Text>
-          </View>
+        {/* Les muscles en tête : c'est l'image de la séance, comme la carte d'une course. */}
+        {faits.length > 0 ? <CarteMuscles exercices={faits} nu /> : null}
 
-          <View className="flex-row">
-            <Chiffre libelle="Durée" valeur={libelleMinutes(seance.debut, seance.fin)} />
-            <Chiffre
-              libelle="Volume"
-              valeur={formaterCharge(Math.round(seance.volumeKg), SYSTEME_UNITES)}
-            />
-            <Chiffre libelle="Séries faites" valeur={String(seance.seriesFaites)} />
-            <Chiffre
-              libelle="Records"
-              valeur={String(seance.nbRecords)}
-              record={seance.nbRecords > 0}
-            />
-          </View>
+        <View className="gap-1">
+          <Text className="text-muted-foreground text-sm">
+            {majuscule(formatJourSemaine(seance.debut, FUSEAU, true))} à{" "}
+            {formatHeure(seance.debut, FUSEAU)}
+          </Text>
+          <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
+            {seance.nom}
+          </Text>
+          {seance.note ? <Text className="text-base">{seance.note}</Text> : null}
         </View>
 
-        {seance.note ? (
-          <View className="gap-2">
-            <Text className="font-bold text-xl" accessibilityRole="header">
-              Note
+        <View className="flex-row flex-wrap gap-y-5">
+          <Chiffre libelle="Durée" valeur={libelleMinutes(seance.debut, seance.fin)} />
+          <Chiffre
+            libelle="Volume"
+            valeur={formaterCharge(Math.round(seance.volumeKg), SYSTEME_UNITES)}
+          />
+          <Chiffre libelle="Séries" valeur={String(seance.seriesFaites)} />
+          <Chiffre libelle="Répétitions" valeur={String(reps)} />
+        </View>
+        {seance.nbRecords > 0 ? (
+          <View className="flex-row items-center gap-2">
+            <Icon as={Trophy} className="size-5 text-record" />
+            <Text className="font-semibold">
+              {seance.nbRecords > 1 ? `${seance.nbRecords} records battus` : "1 record battu"}
             </Text>
-            <Text className="text-muted-foreground">{seance.note}</Text>
           </View>
         ) : null}
 
-        <View className="gap-6">
-          <Text className="font-bold text-xl" accessibilityRole="header">
-            Exercices
-          </Text>
+        <View>
+          <View className="min-h-12 justify-center">
+            <Text className="font-bold text-xl" accessibilityRole="header">
+              Exercices
+            </Text>
+          </View>
           {exercices.length === 0 ? (
             <Text className="text-muted-foreground">Aucun exercice.</Text>
           ) : null}
           {exercices.map((e, i) => (
-            <ExerciceFait
+            <LigneExercice
               key={`${e.slug}-${i}`}
               exercice={e}
               lettre={groupeDe(exercices, i)?.lettre ?? null}
+              onOuvrir={() => setOuvert(i)}
             />
           ))}
         </View>
@@ -210,40 +204,33 @@ export default function PageSeancePassee() {
     );
   };
 
+  const choisi = ouvert === null ? undefined : seance?.exercices[ouvert];
   return (
     <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
       {entete}
       {corps()}
-      <FeuilleBasse visible={muscles} onFermer={() => setMuscles(false)}>
-        <View className="gap-3 px-2 pb-2">
-          <Text className="font-semibold text-lg" accessibilityRole="header">
-            Muscles travaillés
-          </Text>
-          <CarteMuscles exercices={faits} nu />
-        </View>
+      <FeuilleBasse visible={!!choisi} onFermer={() => setOuvert(null)}>
+        {choisi ? (
+          <SeriesExercice
+            exercice={choisi}
+            onVoir={() => {
+              setOuvert(null);
+              router.push({ pathname: "/exercice/[slug]", params: { slug: choisi.slug } });
+            }}
+          />
+        ) : null}
       </FeuilleBasse>
     </Ecran>
   );
 }
 
-function Chiffre({
-  libelle,
-  valeur,
-  record = false,
-}: {
-  libelle: string;
-  valeur: string;
-  record?: boolean;
-}) {
+function Chiffre({ libelle, valeur }: { libelle: string; valeur: string }) {
   return (
-    <View className="flex-1 gap-0.5">
-      <Text className="text-muted-foreground text-xs" numberOfLines={1}>
+    <View className="w-1/2 items-center gap-0.5">
+      <Text className="text-muted-foreground text-sm" numberOfLines={1}>
         {libelle}
       </Text>
-      <Text
-        className={cn("font-semibold text-lg tabular-nums", record && "text-record")}
-        numberOfLines={1}
-      >
+      <Text className="font-bold text-2xl tabular-nums" numberOfLines={1}>
         {valeur}
       </Text>
     </View>
@@ -256,69 +243,97 @@ function Chiffre({
 const COL_SERIE = "w-10";
 const COL_FIN = "w-16 items-end";
 
-/**
- * Un exercice fait, en lecture, comme le web : sa vignette, son nom, son
- * superset et sa note, ses records ; puis ses séries face à sa dernière occurrence
- * antérieure, position par position. Une série non faite reste, en retrait.
- */
-function ExerciceFait({
+type ExerciceSeance = SeanceDetail["exercices"][number];
+
+function Vignette({ image }: { image: string | null }) {
+  return image ? (
+    // Fond blanc : les images du catalogue sont détourées sur blanc.
+    <View className="size-14 overflow-hidden rounded-lg bg-white">
+      <Image
+        source={{ uri: image }}
+        style={{ width: 56, height: 56 }}
+        contentFit="cover"
+        cachePolicy="disk"
+        autoplay={false}
+      />
+    </View>
+  ) : (
+    <View className="size-14 items-center justify-center rounded-lg bg-secondary">
+      <Icon as={Dumbbell} className="size-6 text-muted-foreground" />
+    </View>
+  );
+}
+
+/** « 3 séries · 24 rép. » : ce qui a été fait ; les séries non faites ne comptent pas. */
+function bilan(exercice: ExerciceSeance) {
+  const faites = exercice.series.filter((x) => x.faite);
+  if (faites.length === 0) return "Non fait";
+  const reps = faites.reduce((n, x) => n + (x.reps ?? 0), 0);
+  return `${faites.length} série${faites.length > 1 ? "s" : ""} · ${reps} rép.`;
+}
+
+/** Un exercice de la séance, en une ligne : vignette, nom, bilan ; il ouvre ses séries. */
+function LigneExercice({
   exercice,
   lettre,
+  onOuvrir,
 }: {
-  exercice: SeanceDetail["exercices"][number];
+  exercice: ExerciceSeance;
   lettre: string | null;
+  onOuvrir: () => void;
 }) {
-  const router = useRouter();
-  const libelles = etiquettes(exercice.series);
-  const records = exercice.series.filter((s) => s.records.length > 0).length;
-  const sousTitre = [lettre && `Superset ${lettre}`, exercice.note].filter(Boolean).join(" · ");
+  const records = exercice.series.filter((x) => x.records.length > 0).length;
+  const sousTitre = [bilan(exercice), lettre && `Superset ${lettre}`].filter(Boolean).join(" · ");
   return (
-    <View className="gap-2">
-      <Pressable
-        onPress={() =>
-          router.push({ pathname: "/exercice/[slug]", params: { slug: exercice.slug } })
-        }
-        accessibilityRole="button"
-        accessibilityHint="Ouvre la page de l'exercice"
-        className="min-h-16 flex-row items-center gap-4 active:opacity-60"
-      >
-        {exercice.image ? (
-          // Fond blanc : les images du catalogue sont détourées sur blanc.
-          <View className="size-14 overflow-hidden rounded-lg bg-white">
-            <Image
-              source={{ uri: exercice.image }}
-              style={{ width: 56, height: 56 }}
-              contentFit="cover"
-              cachePolicy="disk"
-              autoplay={false}
-            />
-          </View>
-        ) : (
-          <View className="size-14 items-center justify-center rounded-lg bg-secondary">
-            <Icon as={Dumbbell} className="size-6 text-muted-foreground" />
-          </View>
-        )}
-        <View className="flex-1 gap-0.5">
-          <Text className="font-semibold text-base" numberOfLines={2}>
-            {exercice.nom}
-          </Text>
-          {sousTitre ? (
-            <Text className="text-muted-foreground text-sm" numberOfLines={2}>
-              {sousTitre}
-            </Text>
+    <Pressable
+      onPress={onOuvrir}
+      accessibilityRole="button"
+      accessibilityHint="Montre ses séries"
+      className="min-h-20 flex-row items-center gap-4 py-2 active:opacity-60"
+    >
+      <Vignette image={exercice.image} />
+      <View className="flex-1 gap-0.5">
+        <Text className="font-semibold text-base" numberOfLines={2}>
+          {exercice.nom}
+        </Text>
+        <Text className="text-muted-foreground text-sm tabular-nums" numberOfLines={1}>
+          {sousTitre}
+        </Text>
+      </View>
+      {records > 0 ? (
+        <View
+          accessible
+          accessibilityLabel={records > 1 ? `${records} records` : "Record"}
+          className="flex-row items-center gap-1"
+        >
+          <Icon as={Trophy} className="size-4 text-record" />
+          {records > 1 ? (
+            <Text className="font-semibold text-record text-sm">{records}</Text>
           ) : null}
         </View>
-        {records > 0 ? (
-          <View className="flex-row items-center gap-1">
-            <Icon as={Trophy} className="size-4 text-record" />
-            <Text className="font-semibold text-record text-sm">
-              {records > 1 ? `${records} records` : "Record"}
-            </Text>
-          </View>
-        ) : null}
-        <Icon as={ChevronRight} className="size-5 text-muted-foreground" />
-      </Pressable>
+      ) : null}
+      <Icon as={ChevronRight} className="size-5 text-muted-foreground" />
+    </Pressable>
+  );
+}
 
+/**
+ * Les séries d'un exercice, en feuille : face à sa dernière occurrence antérieure, position
+ * par position. Une série non faite reste, en retrait. Puis sa note et sa page.
+ */
+function SeriesExercice({ exercice, onVoir }: { exercice: ExerciceSeance; onVoir: () => void }) {
+  const libelles = etiquettes(exercice.series);
+  return (
+    <View className="gap-4 px-2 pb-2">
+      <View className="flex-row items-center gap-4">
+        <Vignette image={exercice.image} />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-semibold text-lg" accessibilityRole="header" numberOfLines={2}>
+            {exercice.nom}
+          </Text>
+          <Text className="text-muted-foreground text-sm tabular-nums">{bilan(exercice)}</Text>
+        </View>
+      </View>
       <View className="gap-1">
         <View className="flex-row items-center gap-2">
           <Text className={cn(COL_SERIE, "text-muted-foreground text-xs")}>Série</Text>
@@ -361,6 +376,10 @@ function ExerciceFait({
           );
         })}
       </View>
+      {exercice.note ? <Text className="text-muted-foreground">{exercice.note}</Text> : null}
+      <Button variant="secondary" className="h-12 rounded-full" onPress={onVoir}>
+        <Text className="font-semibold">Voir l'exercice</Text>
+      </Button>
     </View>
   );
 }
