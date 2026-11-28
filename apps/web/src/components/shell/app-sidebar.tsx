@@ -31,7 +31,7 @@ export function AppSidebar() {
       <SidebarHeader className="h-12 justify-center">
         <Link
           to="/"
-          aria-label="better-lift, accueil"
+          aria-label="Better-Lift, accueil"
           className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-md px-1.5 outline-hidden ring-sidebar-ring focus-visible:ring-2"
         >
           <Logo className="size-5" />

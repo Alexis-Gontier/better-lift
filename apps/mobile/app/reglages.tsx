@@ -2,7 +2,7 @@ import { PREFERENCES_DEFAUT } from "@better-lift/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import { FileEnvoi } from "@/components/file-envoi";
@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
-import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { authClient } from "@/lib/auth-client";
 import { useConfirmer, useFeuille } from "@/lib/confirmation";
 import { persister } from "@/lib/hors-ligne";
@@ -81,6 +80,9 @@ export default function Reglages() {
     // Le cache gardé sur le disque part aussi : le compte suivant ne doit
     // jamais voir les routines du précédent, même hors ligne.
     await persister.removeClient();
+    // Réglages est poussé par-dessus les onglets : revenir au pied de la pile d'abord, sinon
+    // le retour depuis la connexion ramènerait aux onglets d'un compte parti.
+    router.dismissAll();
     router.replace("/connexion");
   };
 
@@ -99,8 +101,21 @@ export default function Reglages() {
       : void seDeconnecter();
 
   return (
-    <Ecran className="flex-1 bg-background" edges={["top"]}>
-      <TitreOnglet titre="Réglages" />
+    <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <View className="h-14 flex-row items-center gap-2 px-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => router.back()}
+          accessibilityLabel="Retour"
+        >
+          <Icon as={ChevronLeft} className="size-6 text-foreground" />
+        </Button>
+        <Text className="font-bold text-xl" accessibilityRole="header">
+          Réglages
+        </Text>
+      </View>
       <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
         {/* Le compte, comme l'en-tête d'un profil : l'initiale en rond, l'adresse. */}
         <View className="flex-row items-center gap-4">

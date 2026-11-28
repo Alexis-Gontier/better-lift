@@ -45,7 +45,7 @@ export function RegisterForm() {
   return (
     <AuthCard
       title="Créer un compte"
-      description="better-lift est ouvert sur invitation."
+      description="Better-Lift est ouvert sur invitation."
       error={erreur}
       footer={
         <>

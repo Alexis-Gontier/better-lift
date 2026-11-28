@@ -66,7 +66,7 @@ export default function Connexion() {
           {/* Le logo occupe le haut, que le formulaire laisse libre ; le clavier le resserre. */}
           <View className="flex-1 items-center justify-center gap-3 py-6">
             <Logo taille={88} />
-            <Text className="font-bold text-2xl tracking-tight">better-lift</Text>
+            <Text className="font-bold text-2xl tracking-tight">Better-Lift</Text>
           </View>
           <View className="gap-1">
             <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">

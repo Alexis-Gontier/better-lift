@@ -6,9 +6,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Direction A, « Instrument sobre » : mêmes valeurs que le mobile, contrastes
-   vérifiés par scripts/contrastes.mjs. L'action est un aplat de primary, le record un contour
-   de record (même bleu) ; le danger garde destructive. */
+/* Noir et blanc : mêmes valeurs que le mobile, contrastes vérifiés par
+   scripts/contrastes.mjs. L'action est un aplat de primary (l'encre du thème), le record un
+   contour de record (même encre) ; seul le danger garde une couleur (destructive). */
 :root {
   --radius: 0.625rem;
   --background: #f4f4f2;
@@ -17,7 +17,7 @@
   --card-foreground: #0b0b0c;
   --popover: #ffffff;
   --popover-foreground: #0b0b0c;
-  --primary: #1d5fd6;
+  --primary: #0b0b0c;
   --primary-foreground: #ffffff;
   --secondary: #ecece9;
   --secondary-foreground: #0b0b0c;
@@ -31,9 +31,9 @@
   --destructive: #c8281e;
   --border: #e2e2df;
   --input: #e2e2df;
-  --ring: #1d5fd6;
-  --record: #1d5fd6;
-  --record-surface: #e6eefc;
+  --ring: #0b0b0c;
+  --record: #0b0b0c;
+  --record-surface: #ecece9;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -41,12 +41,12 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: #ecece9;
   --sidebar-foreground: #0b0b0c;
-  --sidebar-primary: #1d5fd6;
+  --sidebar-primary: #0b0b0c;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #ffffff;
   --sidebar-accent-foreground: #0b0b0c;
   --sidebar-border: #e2e2df;
-  --sidebar-ring: #1d5fd6;
+  --sidebar-ring: #0b0b0c;
 }
 
 .dark {
@@ -56,7 +56,7 @@
   --card-foreground: #f5f5f5;
   --popover: #1e1e1e;
   --popover-foreground: #f5f5f5;
-  --primary: #4d8dff;
+  --primary: #f5f5f5;
   --primary-foreground: #0a0a0a;
   --secondary: #2a2a2a;
   --secondary-foreground: #f5f5f5;
@@ -68,9 +68,9 @@
   --destructive: #ff6b61;
   --border: #2e2e2e;
   --input: #2e2e2e;
-  --ring: #4d8dff;
-  --record: #4d8dff;
-  --record-surface: #16264a;
+  --ring: #f5f5f5;
+  --record: #f5f5f5;
+  --record-surface: #2a2a2a;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -78,12 +78,12 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: #181818;
   --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: #4d8dff;
+  --sidebar-primary: #f5f5f5;
   --sidebar-primary-foreground: #0a0a0a;
   --sidebar-accent: #2a2a2a;
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: #2e2e2e;
-  --sidebar-ring: #4d8dff;
+  --sidebar-ring: #f5f5f5;
 }
 
 @theme inline {
