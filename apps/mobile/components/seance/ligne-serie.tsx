@@ -2,8 +2,8 @@ import { chargeEnTexte, lireCharge, lireReps, type SerieEnCours } from "@better-
 import { Check } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, type TextInput, View } from "react-native";
+import { CaseNombre } from "@/components/exercice/case-nombre";
 import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { SYSTEME_UNITES, UNITE } from "@/lib/unites";
 import { cn } from "@/lib/utils";
@@ -175,8 +175,8 @@ export function LigneSerie({
  * le chiffre suivant remplaçait le 15. Invalide à la sortie, elle n'est pas
  * écrite et reste affichée, bordée de rouge.
  *
- * Hors édition, un `Pressable` couvre la case : un doigt qui part d'elle pour
- * faire défiler la page la fait défiler, au lieu d'ouvrir le clavier.
+ * La présentation, le voile hors édition et la sortie au clavier fermé sont ceux de
+ * `CaseNombre`, communs à l'éditeur de routine.
  */
 function Champ({
   libelle,
@@ -209,14 +209,6 @@ function Champ({
   const invalide = !actif && lu !== null && Number.isNaN(lu);
   const aEcrire = texte !== null && texte !== initial.current && !(lu !== null && Number.isNaN(lu));
 
-  // Le retour d'Android ferme le clavier sans quitter la case : le curseur y
-  // restait à clignoter. Clavier fermé, la case lâche le focus (et écrit).
-  useEffect(() => {
-    if (!actif) return;
-    const abonnement = Keyboard.addListener("keyboardDidHide", () => champ.current?.blur());
-    return () => abonnement.remove();
-  }, [actif]);
-
   // Le texte vient de l'événement, pas de l'état : une frappe suivie aussitôt
   // de « ✓ » sortait avant que l'état n'ait reçu le dernier chiffre (85 → 8).
   const ecrire = (final: string) => {
@@ -236,53 +228,24 @@ function Champ({
   useEffect(() => () => enAttente.current?.(), []);
 
   return (
-    <View className="h-10 flex-1">
-      {/* Le fond plein est monté d'emblée et s'efface sur une série faite : sous Android, un
-          fond ajouté à une vue déjà affichée perd son arrondi. */}
-      <View
-        className={cn(
-          "absolute inset-0 rounded-lg bg-secondary",
-          faite ? "opacity-0" : "opacity-100",
-        )}
-      />
-      <Input
-        ref={champ}
-        value={texte ?? (saisie ? valeur : "")}
-        placeholder={valeur || "—"}
-        onFocus={() => {
-          // Une saisie invalide restée en rouge se reprend telle quelle.
-          const t = texte ?? (saisie ? valeur : "");
-          initial.current = t;
-          setActif(true);
-          setTexte(t);
-        }}
-        // Natif, au focus : la sélection pilotée par l'état arrivait trop tard
-        // au premier toucher, et le curseur tombait au milieu du nombre.
-        selectTextOnFocus
-        onChangeText={setTexte}
-        onEndEditing={(e) => ecrire(e.nativeEvent.text)}
-        keyboardType={clavier}
-        // « ✓ » sur le pavé, comme Hevy : il écrit et ferme, sans cocher la série.
-        returnKeyType="done"
-        submitBehavior="blurAndSubmit"
-        maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE}
-        accessibilityLabel={libelle}
-        // Bordure de 2 dans tous les états : seule sa couleur change, la case ne
-        // bouge pas d'un pixel. À faire, un fond plein sans contour ; active, l'encre ;
-        // faite, elle se fond dans la ligne teintée.
-        className={cn(
-          "h-10 rounded-lg border-2 border-transparent bg-transparent px-1 py-0 text-center font-semibold text-lg leading-6 tabular-nums shadow-none dark:bg-transparent",
-          actif && "border-foreground",
-          invalide && "border-destructive",
-        )}
-      />
-      {actif ? null : (
-        <Pressable
-          onPress={() => champ.current?.focus()}
-          className="absolute inset-0"
-          accessible={false}
-        />
-      )}
-    </View>
+    <CaseNombre
+      champ={champ}
+      actif={actif}
+      invalide={invalide}
+      attenue={faite}
+      value={texte ?? (saisie ? valeur : "")}
+      placeholder={valeur || "—"}
+      onFocus={() => {
+        // Une saisie invalide restée en rouge se reprend telle quelle.
+        const t = texte ?? (saisie ? valeur : "");
+        initial.current = t;
+        setActif(true);
+        setTexte(t);
+      }}
+      onChangeText={setTexte}
+      onEndEditing={(e) => ecrire(e.nativeEvent.text)}
+      keyboardType={clavier}
+      accessibilityLabel={libelle}
+    />
   );
 }

@@ -8,35 +8,21 @@ import {
   valeurAffichee,
 } from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
-import {
-  ArrowUpDown,
-  Check,
-  Dumbbell,
-  EllipsisVertical,
-  Link2,
-  Pencil,
-  Plus,
-  Repeat,
-  Timer,
-  Trash2,
-  Unlink2,
-} from "lucide-react-native";
+import { ArrowUpDown, Link2, Pencil, Repeat, Timer, Trash2, Unlink2 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
-import { Button } from "@/components/ui/button";
+import { BoutonAjouterSerie } from "@/components/exercice/bouton-ajouter-serie";
+import { EnTeteExercice } from "@/components/exercice/en-tete-exercice";
+import { EnTetesColonnes } from "@/components/exercice/en-tetes-colonnes";
+import { Puce } from "@/components/exercice/puce";
 import { Feuille, type OptionFeuille } from "@/components/ui/feuille";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { Text } from "@/components/ui/text";
 import { useConfirmer } from "@/lib/confirmation";
 import { optionsExercice } from "@/lib/requetes";
 import { CHOIX_REPOS, libelleRepos } from "@/lib/temps";
-import { UNITE } from "@/lib/unites";
-import { cn } from "@/lib/utils";
 import { type EtatSerie, LigneSerie } from "./ligne-serie";
-import { PLAFOND_TEXTE_DENSE } from "./texte-dense";
 
 /**
  * Les étiquettes des séries : les normales se numérotent entre elles, les
@@ -186,46 +172,12 @@ export function CarteExercice({
     // posée sur la carte elle-même mangeait sa bordure du bas sous Android.
     <View className="pb-8">
       <View className="gap-3">
-        <View className="flex-row items-center gap-3">
-          {/* La vignette et le nom ouvrent la page de l'exercice, comme Hevy :
-              l'animation s'y voit en grand. */}
-          <Pressable
-            onPress={onOuvrir}
-            accessibilityRole="button"
-            accessibilityHint="Ouvre la page de l'exercice"
-            className="min-h-14 flex-1 flex-row items-center gap-4 active:opacity-60"
-          >
-            {gif ? (
-              // Fond blanc : les GIF du catalogue sont dessinés sur blanc. En
-              // vignette, l'animation distrait : elle ne joue pas.
-              <View className="size-14 overflow-hidden rounded-lg bg-white">
-                <Image
-                  source={{ uri: gif }}
-                  style={{ width: 56, height: 56 }}
-                  contentFit="cover"
-                  cachePolicy="disk"
-                  autoplay={false}
-                />
-              </View>
-            ) : (
-              <View className="size-14 items-center justify-center rounded-lg bg-secondary">
-                <Icon as={Dumbbell} className="size-6 text-muted-foreground" />
-              </View>
-            )}
-            <Text className="flex-1 font-bold text-base" numberOfLines={2}>
-              {exercice.nom}
-            </Text>
-          </Pressable>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
-            onPress={() => setFeuille({ quoi: "menu" })}
-            accessibilityLabel={`Actions pour ${exercice.nom}`}
-          >
-            <Icon as={EllipsisVertical} className="size-6 text-foreground" />
-          </Button>
-        </View>
+        <EnTeteExercice
+          nom={exercice.nom}
+          image={gif}
+          onOuvrir={onOuvrir}
+          onMenu={() => setFeuille({ quoi: "menu" })}
+        />
 
         {/* Le repos et la note en deux puces ; la note saisie remplace le mot « Note ». */}
         <View className="flex-row flex-wrap gap-2">
@@ -265,15 +217,7 @@ export function CarteExercice({
           />
         ) : null}
 
-        <View className="mt-1 flex-row items-center gap-2 px-1">
-          <Colonne className="w-10">Série</Colonne>
-          <Colonne className="flex-[1.25] text-left">Précédent</Colonne>
-          <Colonne className="flex-1">{UNITE}</Colonne>
-          <Colonne className="flex-1">Reps</Colonne>
-          <View className="w-10 items-center">
-            <Icon as={Check} className="size-3.5 text-muted-foreground" strokeWidth={3} />
-          </View>
-        </View>
+        <EnTetesColonnes precedent coche />
 
         {exercice.series.map((s, i) => (
           <View
@@ -314,12 +258,7 @@ export function CarteExercice({
           </View>
         ))}
 
-        {/* Pleine largeur, en gris plein : on le trouve sans le chercher, et
-            il reste moins fort que la coche. */}
-        <Button variant="secondary" className="h-11 rounded-full" onPress={onAjouterSerie}>
-          <Icon as={Plus} className="size-4 text-foreground" />
-          <Text className="font-semibold">Ajouter une série</Text>
-        </Button>
+        <BoutonAjouterSerie onPress={onAjouterSerie} />
 
         <Feuille
           visible={feuille !== null}
@@ -329,51 +268,5 @@ export function CarteExercice({
         />
       </View>
     </View>
-  );
-}
-
-function Colonne({ className, children }: { className: string; children: string }) {
-  return (
-    <Text
-      maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE}
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      className={cn("text-center font-semibold text-muted-foreground text-xs uppercase", className)}
-    >
-      {children}
-    </Text>
-  );
-}
-
-function Puce({
-  icone,
-  texte,
-  eteinte,
-  libelle,
-  onPress,
-}: {
-  icone: typeof Timer;
-  texte: string;
-  eteinte: boolean;
-  libelle: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      // Puce de 32 : 8 au-dessus et dessous pour une cible de 48.
-      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-      className="h-8 max-w-[70%] flex-row items-center gap-1.5 rounded-full bg-secondary px-3 active:opacity-60"
-      accessibilityRole="button"
-      accessibilityLabel={libelle}
-    >
-      <Icon as={icone} className="size-3.5 text-muted-foreground" />
-      <Text
-        numberOfLines={1}
-        className={cn("font-medium text-sm", eteinte && "text-muted-foreground")}
-      >
-        {texte}
-      </Text>
-    </Pressable>
   );
 }
