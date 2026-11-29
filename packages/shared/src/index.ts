@@ -1,4 +1,3 @@
-export { estAutorisee, normaliserListe } from "./allowlist.js";
 export { apercuExercices } from "./apercu.js";
 export {
   ajouterExercices,

@@ -46,8 +46,7 @@ publicité ni abonnement, code ouvert.
 - Pas de planning de la semaine : l'objectif hebdomadaire est un compte de séances. La progression
   automatique (règles de charge) est hors de la refonte actuelle.
 - Kilos et fuseau de Paris pour tous, pour l'instant.
-- Inscription ouverte prévue, une fois la vérification d'e-mail et les limites d'inscription
-  livrées ; d'ici là, liste d'adresses autorisées.
+- Pas d'inscription : le compte de l'auteur, et une démo en lecture seule pour essayer.
 - Vocabulaire : séance, routine, série, échauffement (É), dernière fois, record, commencer,
   terminer, abandonner, repos, réglages.
 
@@ -71,7 +70,7 @@ publicité ni abonnement, code ouvert.
 
 1. La salle d'abord : la séance se lance et se saisit d'une main, sans réseau.
 2. Un seul chemin et un seul nom par chose, sur les deux surfaces.
-3. Se suffire : un inconnu installe, s'inscrit et s'entraîne sans aide.
+3. Se laisser essayer : un inconnu ouvre la démo, sur le web ou l'APK, sans aide.
 4. Moins de code : pas de fonction sans usage, pas de SaaS.
 
 ## Accessibility & Inclusion

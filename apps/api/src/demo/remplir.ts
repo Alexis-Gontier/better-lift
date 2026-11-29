@@ -14,8 +14,8 @@ import { ROUTINES_DEMO, SLUGS_DEMO, seancesDemo } from "./donnees.js";
  * Il écrit dans la base de `DATABASE_URL` : sur la branche `dev` par défaut ;
  * en production seulement avec l'accord de l'auteur. Rejouable : il efface les
  * dossiers, routines et séances du compte avant de les recréer, et redate tout
- * par rapport au jour où il tourne. Il passe à côté de l'inscription (et donc de
- * `SIGNUP_ALLOWLIST`) : le compte n'est jamais créé par le formulaire.
+ * par rapport au jour où il tourne. Il écrit en base, à côté de Better Auth : l'API
+ * refuse toute création de compte.
  */
 
 const ID_DEMO = "compte-demo";

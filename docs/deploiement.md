@@ -26,7 +26,6 @@ Variables du projet Vercel (*Settings → Environment Variables*, environnement 
 | `DIRECT_URL` | URL **directe** de `production/betterlift` — *Production* seul : le build migre avec. Absente, le build échoue plutôt que de déployer un code qui attend une table absente |
 | `BETTER_AUTH_SECRET` | un secret propre à la prod (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL` | `https://better-lift.vercel.app` (sans `/api`) |
-| `SIGNUP_ALLOWLIST` | adresses autorisées, séparées par des virgules, sans espace |
 
 > **Une URL de prod doit finir par `/betterlift`.** La console Neon propose `neondb`, qui porte
 > la V1 : l'API tomberait sur l'ancien schéma (`column nomFr does not exist`).

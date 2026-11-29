@@ -15,7 +15,7 @@ export type VariablesSession = { userId: string };
  * Exige une session, et pose `userId` dans le contexte.
  *
  * Le lecteur est INJECTÉ : ce module n'importe pas Better Auth, dont la
- * construction exige `SIGNUP_ALLOWLIST`. Les tests passent un lecteur simulé ;
+ * construction exige un secret et une base. Les tests passent un lecteur simulé ;
  * `app.ts` branche le vrai. Sans session : 401, et la route n'est jamais atteinte.
  *
  * Le compte de démonstration est en lecture seule ICI, en un seul endroit : toute
