@@ -34,7 +34,8 @@ pnpm db:seed                  # sème le catalogue
 pnpm dev                      # API :3001, web :3000, Metro :8081
 ```
 
-L'inscription est fermée : seules les adresses de `SIGNUP_ALLOWLIST` peuvent créer un compte.
+Il n'y a pas d'inscription : l'API refuse toute création de compte. Pour l'essayer, la démo
+(`pnpm db:demo` crée son compte en base).
 
 ### Mobile sur émulateur
 

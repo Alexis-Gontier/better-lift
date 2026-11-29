@@ -6,14 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { authClient, chargerSession, cibleApresConnexion } from "@/lib/auth";
-import {
-  AUTH_CONTROL,
-  AuthCard,
-  AuthLink,
-  PasswordInput,
-  SubmitButton,
-  useEnvoi,
-} from "./auth-card";
+import { AUTH_CONTROL, AuthCard, PasswordInput, SubmitButton, useEnvoi } from "./auth-card";
 import { messageAuth } from "./messages";
 
 /**
@@ -34,7 +27,7 @@ export function LoginForm() {
   const { submit, pending, erreur } = useEnvoi(
     async () => {
       const { error } = await authClient.signIn.email({ email, password });
-      return error ? messageAuth("connexion", error.code, error.status ?? 0) : null;
+      return error ? messageAuth(error.status ?? 0) : null;
     },
     entrer,
     "E-mail ou mot de passe incorrect.",
@@ -56,11 +49,6 @@ export function LoginForm() {
       title="Connexion"
       description="Entrez votre e-mail et votre mot de passe."
       error={erreur ?? demo.erreur}
-      footer={
-        <>
-          Pas encore de compte ? <AuthLink to="/register">Créer un compte</AuthLink>
-        </>
-      }
     >
       <form onSubmit={submit}>
         <FieldGroup>

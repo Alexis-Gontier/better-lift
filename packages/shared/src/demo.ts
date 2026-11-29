@@ -4,7 +4,7 @@
  * Ses identifiants sont PUBLICS : le bouton « Essayer la démo » les envoie tels
  * quels. Ce qui protège la démo n'est donc pas le secret mais la lecture seule,
  * appliquée par l'API (`exigerSession` et les actions de compte de Better Auth).
- * Le compte est créé et rempli par `pnpm db:demo`, jamais par l'inscription.
+ * Le compte est créé et rempli par `pnpm db:demo` : l'API n'en crée aucun.
  */
 export const COMPTE_DEMO = {
   email: "demo@better-lift.local",

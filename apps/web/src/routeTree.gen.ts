@@ -17,7 +17,6 @@ import { Route as AppHistoryRouteImport } from './routes/_app.history'
 import { Route as AppRoutinesRouteImport } from './routes/_app.routines'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AuthLoginRouteImport } from './routes/_auth.login'
-import { Route as AuthRegisterRouteImport } from './routes/_auth.register'
 import { Route as AppExercisesIndexRouteImport } from './routes/_app.exercises.index'
 import { Route as AppExercisesSlugRouteImport } from './routes/_app.exercises.$slug'
 import { Route as AppHistoryIndexRouteImport } from './routes/_app.history.index'
@@ -67,11 +66,6 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
   getParentRoute: () => AuthRoute,
 } as any)
 const AppExercisesIndexRoute = AppExercisesIndexRouteImport.update({
@@ -142,7 +136,6 @@ export interface FileRoutesByFullPath {
   '/routines': typeof AppRoutinesRouteWithChildren
   '/settings': typeof AppSettingsRouteWithChildren
   '/login': typeof AuthLoginRoute
-  '/register': typeof AuthRegisterRoute
   '/exercises/$slug': typeof AppExercisesSlugRoute
   '/history/$id': typeof AppHistoryIdRoute
   '/routines/$id': typeof AppRoutinesIdRoute
@@ -159,7 +152,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/login': typeof AuthLoginRoute
-  '/register': typeof AuthRegisterRoute
   '/exercises/$slug': typeof AppExercisesSlugRoute
   '/history/$id': typeof AppHistoryIdRoute
   '/routines/$id': typeof AppRoutinesIdRoute
@@ -182,7 +174,6 @@ export interface FileRoutesById {
   '/_app/routines': typeof AppRoutinesRouteWithChildren
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
-  '/_auth/register': typeof AuthRegisterRoute
   '/_app/': typeof AppIndexRoute
   '/_app/exercises/$slug': typeof AppExercisesSlugRoute
   '/_app/history/$id': typeof AppHistoryIdRoute
@@ -206,7 +197,6 @@ export interface FileRouteTypes {
     | '/routines'
     | '/settings'
     | '/login'
-    | '/register'
     | '/exercises/$slug'
     | '/history/$id'
     | '/routines/$id'
@@ -223,7 +213,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
-    | '/register'
     | '/exercises/$slug'
     | '/history/$id'
     | '/routines/$id'
@@ -245,7 +234,6 @@ export interface FileRouteTypes {
     | '/_app/routines'
     | '/_app/settings'
     | '/_auth/login'
-    | '/_auth/register'
     | '/_app/'
     | '/_app/exercises/$slug'
     | '/_app/history/$id'
@@ -322,13 +310,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof AuthLoginRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/register': {
-      id: '/_auth/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
       parentRoute: typeof AuthRoute
     }
     '/_app/exercises/': {
@@ -502,12 +483,10 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface AuthRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
-  AuthRegisterRoute: typeof AuthRegisterRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
-  AuthRegisterRoute: AuthRegisterRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

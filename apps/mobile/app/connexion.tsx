@@ -13,7 +13,7 @@ import { Text } from "@/components/ui/text";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-// La création de compte reste sur le web : ici, on ne fait qu'entrer.
+// Pas d'inscription : le compte de l'auteur, ou la démo.
 type GenreRefus = "identifiants" | "reseau" | "demo";
 
 const MESSAGES: Record<GenreRefus, string> = {
@@ -78,9 +78,7 @@ export default function Connexion() {
             <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
               Connexion
             </Text>
-            <Text className="text-base text-muted-foreground">
-              Pas de compte ? Il se crée depuis le web.
-            </Text>
+            <Text className="text-base text-muted-foreground">Pas de compte ? Essaie la démo.</Text>
           </View>
           <View className="gap-2">
             <Label nativeID="libelle-email" className="font-semibold">
@@ -150,7 +148,7 @@ export default function Connexion() {
                 {enCours === "compte" ? "Connexion…" : "Se connecter"}
               </Text>
             </Button>
-            {/* Le compte de démonstration, en lecture seule : voir avant de s'inscrire. */}
+            {/* Le compte de démonstration, en lecture seule : voir l'app sans compte. */}
             <Button
               variant="outline"
               className="h-14 rounded-full"
