@@ -10,6 +10,14 @@ records et page de chaque exercice.
 
 En ligne : https://better-lift.vercel.app
 
+## Essayer
+
+- **Sans compte** : « Essayer la démo » sur l'écran de connexion, web ou mobile. La démo montre
+  six semaines de séances ; elle est en lecture seule, rien de ce qu'on y change n'est gardé.
+- **Sur Android** : télécharger l'APK de la
+  [dernière version](https://github.com/Alexis-Gontier/better-lift/releases/latest/download/better-lift.apk)
+  et l'installer (Android demande d'autoriser les sources inconnues).
+
 ## Prérequis
 
 - Node ≥ 24 et pnpm ≥ 11.18
