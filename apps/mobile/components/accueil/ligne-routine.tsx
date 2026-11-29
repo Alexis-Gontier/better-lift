@@ -84,7 +84,7 @@ export function CarteRecente({ routine, onOuvrir }: Props) {
       accessibilityHint="Ouvre la routine"
       className="h-16 flex-row items-center overflow-hidden rounded-lg bg-secondary active:opacity-60"
     >
-      <View className="h-16 w-14 items-center justify-center bg-muted">
+      <View className="size-16 items-center justify-center bg-muted">
         <Icon as={dessinIcone(routine.icone)} className="size-6 text-foreground" />
       </View>
       {/* Une fente du fond de page entre la tuile et le texte : leurs fonds sont trop proches. */}
