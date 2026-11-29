@@ -148,10 +148,5 @@ export {
   retirerDuGroupe,
   roleRepos,
 } from "./supersets.js";
-export {
-  type FaitSeance,
-  requeteTableauDeBord,
-  type TableauDeBord,
-} from "./tableau-de-bord.js";
 export type { UnitSystem } from "./units.js";
 export { GROUPES, type Groupe, LIBELLE_GROUPE } from "./vocabulaire.js";
