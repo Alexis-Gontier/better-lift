@@ -1,4 +1,4 @@
-import { normaliserRecherche, parMois, type SeanceFil } from "@better-lift/shared";
+import { parMois, type SeanceFil } from "@better-lift/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, History, ListChecks, Search, Trash2, Trophy } from "lucide-react";
@@ -24,20 +24,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatKg, formatMinutes, formatMonth, formatWeekdayDay, plural } from "@/lib/format";
 import { FUSEAU, jourCivil } from "@/lib/locale";
-import { seancesQuery } from "./queries";
+import { seanceCorrespond, seancesQuery } from "@/lib/seances";
 import { DeleteSessionDialog, type SeanceASupprimer } from "./session-pane";
 
 const TOUTES = "toutes";
 
 const minutesDe = (s: { debut: string; fin: string }) =>
   Math.round((Date.parse(s.fin) - Date.parse(s.debut)) / 60_000);
-
-/** Sans casse ni accents, sur le nom de la séance et ses premiers exercices. */
-function correspond(s: SeanceFil, saisie: string): boolean {
-  const q = normaliserRecherche(saisie);
-  if (!q) return true;
-  return [s.nom, ...s.apercu.map((e) => e.nom)].some((n) => normaliserRecherche(n).includes(q));
-}
 
 /**
  * L'historique : les séances, la plus récente d'abord, groupées par mois civil, lues page
@@ -86,7 +79,7 @@ export function SessionList() {
 
   const noms = [...new Set(seances.map((s) => s.nom))].sort((a, b) => a.localeCompare(b, "fr"));
   const groupes = parMois(
-    seances.filter((s) => (routine === TOUTES || s.nom === routine) && correspond(s, query)),
+    seances.filter((s) => (routine === TOUTES || s.nom === routine) && seanceCorrespond(s, query)),
     FUSEAU,
   );
 

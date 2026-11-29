@@ -1,4 +1,4 @@
-import { normaliserRecherche, parDossier, type RoutineResume } from "@better-lift/shared";
+import { parDossier, type RoutineResume } from "@better-lift/shared";
 import {
   DndContext,
   type DragEndEvent,
@@ -29,26 +29,13 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { routineCorrespond, routinesQuery } from "@/lib/routines";
 import { cn } from "@/lib/utils";
 import { dossierRenomme } from "./ecran";
-import {
-  routinesQuery,
-  useDeplacerRoutine,
-  useRenommerDossier,
-  useSupprimerDossier,
-} from "./queries";
+import { useDeplacerRoutine, useRenommerDossier, useSupprimerDossier } from "./queries";
 import { DraftRoutineRow, RoutineRow, RoutineRowPreview } from "./routine-card";
 
 type Dossier = { id: string; nom: string };
-
-/** Sans casse ni accents, sur le nom de la routine et ceux de ses exercices. */
-function correspond(routine: RoutineResume, saisie: string): boolean {
-  const q = normaliserRecherche(saisie);
-  if (!q) return true;
-  return [routine.nom, ...routine.exercices.map((e) => e.nom)].some((n) =>
-    normaliserRecherche(n).includes(q),
-  );
-}
 
 /** L'identifiant de dépôt d'un dossier, distinct de ceux des routines ; « - » : sans dossier. */
 const dropId = (dossier: Dossier | null) => `dossier:${dossier?.id ?? "-"}`;
@@ -225,7 +212,7 @@ export function RoutineList() {
 
   const searching = query.trim() !== "";
   const groups = parDossier(
-    routines.filter((r) => correspond(r, query)),
+    routines.filter((r) => routineCorrespond(r, query)),
     dossiers,
   ).filter((g) => !searching || g.routines.length > 0);
 

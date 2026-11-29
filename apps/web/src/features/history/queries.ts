@@ -1,41 +1,11 @@
-import type { SeanceFil } from "@better-lift/shared";
-import {
-  type InfiniteData,
-  infiniteQueryOptions,
-  queryOptions,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { type InfiniteData, queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useSuppression } from "@/components/use-suppression";
 import { api, lire } from "@/lib/api";
 import { exercicesKeys } from "@/lib/exercices";
-
-/**
- * Les séances. `["seances"]` est leur racine. Supprimer une séance touche aussi ce qui en
- * dérive : les routines (dernière séance, stats) et les exercices (faits, historiques).
- */
-const seancesKeys = {
-  liste: () => ["seances", "liste"] as const,
-  detail: (id: string) => ["seances", "detail", id] as const,
-};
+import { type PageSeances, seancesKeys } from "@/lib/seances";
 
 /** Un appel qui survit au départ de la page ; `init` remplace celui du client. */
 const KEEPALIVE = { init: { keepalive: true, credentials: "include" as const } };
-
-type Page = { seances: SeanceFil[]; total: number; page: number; taille: number };
-
-export const seancesQuery = () =>
-  infiniteQueryOptions({
-    queryKey: seancesKeys.liste(),
-    initialPageParam: 1,
-    queryFn: async ({ pageParam }): Promise<Page> => {
-      const res = await lire(
-        () => api.seances.$get({ query: { page: String(pageParam), taille: "30" } }),
-        "L'historique n'a pas pu être chargé.",
-      );
-      return res.json();
-    },
-    getNextPageParam: (p) => (p.page * p.taille < p.total ? p.page + 1 : undefined),
-  });
 
 export const seanceQuery = (id: string) =>
   queryOptions({
@@ -52,7 +22,7 @@ export const seanceQuery = (id: string) =>
 /** Supprimer une séance, avec « Annuler » ; elle sort de toutes les pages chargées. */
 export function useSupprimerSeance() {
   const client = useQueryClient();
-  return useSuppression<InfiniteData<Page>>({
+  return useSuppression<InfiniteData<PageSeances>>({
     cle: seancesKeys.liste(),
     retirer: (d, id) => ({
       ...d,

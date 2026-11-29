@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ListDetailPage } from "@/components/list-detail";
-import { seancesQuery } from "@/features/history/queries";
 import { SessionList } from "@/features/history/session-list";
+import { seancesQuery } from "@/lib/seances";
 
 export const Route = createFileRoute("/_app/history")({
   staticData: { crumb: "Historique" },

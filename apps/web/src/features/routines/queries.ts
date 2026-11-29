@@ -1,34 +1,11 @@
-import type { RoutineResume, RoutineSaisie } from "@better-lift/shared";
+import type { RoutineSaisie } from "@better-lift/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSuppression } from "@/components/use-suppression";
 import { api, lire } from "@/lib/api";
-
-/**
- * Les routines et leurs dossiers. LE PIÈGE DES CLÉS : lectures et écritures partagent la
- * racine `["routines"]`, et chaque écriture l'invalide EN ENTIER — liste, dossiers, détails.
- * Une clé plus étroite laisserait l'écran sur l'ancienne version après un enregistrement réussi.
- */
-const routinesKeys = {
-  all: ["routines"] as const,
-  liste: () => ["routines", "liste"] as const,
-  detail: (id: string) => ["routines", "detail", id] as const,
-  seances: (id: string) => ["routines", "seances", id] as const,
-  precedentes: (slugs: readonly string[]) => ["routines", "precedentes", [...slugs]] as const,
-};
+import { type ListeRoutines, routinesKeys } from "@/lib/routines";
 
 /** Un appel qui survit au départ de la page ; `init` remplace celui du client. */
 const KEEPALIVE = { init: { keepalive: true, credentials: "include" as const } };
-
-type Liste = { routines: RoutineResume[]; dossiers: { id: string; nom: string }[] };
-
-export const routinesQuery = () =>
-  queryOptions({
-    queryKey: routinesKeys.liste(),
-    queryFn: async (): Promise<Liste> => {
-      const res = await lire(() => api.routines.$get(), "Les routines n'ont pas pu être chargées.");
-      return res.json();
-    },
-  });
 
 export const routineQuery = (id: string) =>
   queryOptions({
@@ -114,9 +91,9 @@ export function useDeplacerRoutine() {
     },
     onMutate: async (p) => {
       await client.cancelQueries({ queryKey: cle });
-      const avant = client.getQueryData<Liste>(cle);
+      const avant = client.getQueryData<ListeRoutines>(cle);
       if (avant)
-        client.setQueryData<Liste>(cle, {
+        client.setQueryData<ListeRoutines>(cle, {
           ...avant,
           routines: avant.routines.map((r) =>
             r.id === p.id ? { ...r, dossierId: p.dossierId } : r,
@@ -161,7 +138,7 @@ export function useRenommerDossier() {
 /** Supprimer une routine, avec « Annuler » ; son détail sort du cache. */
 export function useSupprimerRoutine() {
   const client = useQueryClient();
-  return useSuppression<Liste>({
+  return useSuppression<ListeRoutines>({
     cle: routinesKeys.liste(),
     retirer: (l, id) => ({ ...l, routines: l.routines.filter((r) => r.id !== id) }),
     supprimer: async (id) => {
@@ -177,7 +154,7 @@ export function useSupprimerRoutine() {
 
 /** Supprimer un dossier, avec « Annuler » ; ses routines passent « Sans dossier ». */
 export function useSupprimerDossier() {
-  return useSuppression<Liste>({
+  return useSuppression<ListeRoutines>({
     cle: routinesKeys.liste(),
     retirer: (l, id) => ({
       dossiers: l.dossiers.filter((d) => d.id !== id),
