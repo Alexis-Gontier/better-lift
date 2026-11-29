@@ -19,7 +19,7 @@
       "project": ["src/**/*.ts", "catalogue/**/*.ts", "prisma/**/*.{ts,prisma}"]
     },
     "apps/api": {
-      "entry": ["src/vercel.ts", "src/demo/remplir.ts"],
+      "entry": ["src/vercel.ts"],
       "project": "src/**/*.ts"
     },
     "apps/web": {

@@ -25,7 +25,7 @@ type ExerciceModele = {
 
 type RoutineModele = { nom: string; dossier: string | null; exercices: ExerciceModele[] };
 
-export const DOSSIER_DEMO = "Push Pull Legs";
+const DOSSIER_DEMO = "Push Pull Legs";
 
 export const ROUTINES_DEMO: RoutineModele[] = [
   {
@@ -118,8 +118,8 @@ export const SLUGS_DEMO = [
   ...new Set(ROUTINES_DEMO.flatMap((r) => r.exercices.map((e) => e.slug))),
 ];
 
-export type SerieDemo = { type: TypeSerieDemo; reps: number; chargeKg: number | null };
-export type ExerciceDemo = { slug: string; reposSec: number; series: SerieDemo[] };
+type SerieDemo = { type: TypeSerieDemo; reps: number; chargeKg: number | null };
+type ExerciceDemo = { slug: string; reposSec: number; series: SerieDemo[] };
 export type SeanceDemo = { routine: string; debut: string; fin: string; exercices: ExerciceDemo[] };
 
 const SEMAINES = 6;
