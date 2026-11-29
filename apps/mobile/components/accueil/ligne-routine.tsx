@@ -82,12 +82,14 @@ export function CarteRecente({ routine, onOuvrir }: Props) {
       accessibilityRole="button"
       accessibilityLabel={`${routine.nom}, ${ilYa(derniere)}`}
       accessibilityHint="Ouvre la routine"
-      className="h-16 flex-row items-center gap-3 overflow-hidden rounded-lg bg-secondary active:opacity-60"
+      className="h-16 flex-row items-center overflow-hidden rounded-lg bg-secondary active:opacity-60"
     >
       <View className="h-16 w-14 items-center justify-center bg-muted">
         <Icon as={dessinIcone(routine.icone)} className="size-6 text-foreground" />
       </View>
-      <View className="flex-1 gap-0.5 pr-2">
+      {/* Une fente du fond de page entre la tuile et le texte : leurs fonds sont trop proches. */}
+      <View className="h-full bg-background" style={{ width: 2 }} />
+      <View className="flex-1 gap-0.5 pr-2 pl-3">
         <Text className="font-bold text-sm" numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {routine.nom}
         </Text>
