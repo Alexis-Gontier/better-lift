@@ -148,22 +148,11 @@ export {
   roleRepos,
 } from "./supersets.js";
 export {
-  type Bornes,
   bornesPeriode,
-  type ChargeZone,
-  type ChiffresCles,
   calendrierMois,
-  chargeMuscles,
-  chiffresCles,
   depuisPour,
   type FaitSeance,
-  LIBELLE_PERIODE,
-  PERIODES,
-  type Periode,
-  type RecordSeance,
-  recordsRecents,
   requeteTableauDeBord,
-  semaineEnCours,
   type TableauDeBord,
   tendance,
 } from "./tableau-de-bord.js";
