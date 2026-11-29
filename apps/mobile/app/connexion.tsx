@@ -1,3 +1,4 @@
+import { COMPTE_DEMO } from "@better-lift/shared";
 import { useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -13,11 +14,12 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 // La création de compte reste sur le web : ici, on ne fait qu'entrer.
-type GenreRefus = "identifiants" | "reseau";
+type GenreRefus = "identifiants" | "reseau" | "demo";
 
 const MESSAGES: Record<GenreRefus, string> = {
   identifiants: "Adresse ou mot de passe incorrect.",
   reseau: "Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.",
+  demo: "La démo n'a pas pu s'ouvrir. Réessaie dans un instant.",
 };
 
 /**
@@ -30,17 +32,21 @@ export default function Connexion() {
   const [motDePasse, setMotDePasse] = useState("");
   const [visible, setVisible] = useState(false);
   const [refus, setRefus] = useState<GenreRefus | null>(null);
-  const [enCours, setEnCours] = useState(false);
+  const [enCours, setEnCours] = useState<"compte" | "demo" | null>(null);
   const champMotDePasse = useRef<TextInput>(null);
   const { refetch: relireSession } = authClient.useSession();
 
-  async function seConnecter() {
-    setEnCours(true);
+  async function entrer(qui: "compte" | "demo") {
+    setEnCours(qui);
     setRefus(null);
+    const identifiants =
+      qui === "demo"
+        ? { email: COMPTE_DEMO.email, password: COMPTE_DEMO.motDePasse }
+        : { email, password: motDePasse };
     try {
-      const { error } = await authClient.signIn.email({ email, password: motDePasse });
+      const { error } = await authClient.signIn.email(identifiants);
       if (error) {
-        setRefus("identifiants");
+        setRefus(qui === "demo" ? "demo" : "identifiants");
         return;
       }
       // La session se relit AVANT de quitter l'écran : sinon la garde la lit
@@ -50,7 +56,7 @@ export default function Connexion() {
     } catch {
       setRefus("reseau");
     } finally {
-      setEnCours(false);
+      setEnCours(null);
     }
   }
 
@@ -114,7 +120,7 @@ export default function Connexion() {
                 returnKeyType="go"
                 value={motDePasse}
                 onChangeText={setMotDePasse}
-                onSubmitEditing={seConnecter}
+                onSubmitEditing={() => entrer("compte")}
               />
               <Pressable
                 onPress={() => setVisible((v) => !v)}
@@ -134,11 +140,28 @@ export default function Connexion() {
               </Text>
             ) : null}
           </View>
-          <Button className="h-14 rounded-full" onPress={seConnecter} disabled={enCours}>
-            <Text className="font-semibold text-base">
-              {enCours ? "Connexion…" : "Se connecter"}
-            </Text>
-          </Button>
+          <View className="gap-3">
+            <Button
+              className="h-14 rounded-full"
+              onPress={() => entrer("compte")}
+              disabled={enCours !== null}
+            >
+              <Text className="font-semibold text-base">
+                {enCours === "compte" ? "Connexion…" : "Se connecter"}
+              </Text>
+            </Button>
+            {/* Le compte de démonstration, en lecture seule : voir avant de s'inscrire. */}
+            <Button
+              variant="outline"
+              className="h-14 rounded-full"
+              onPress={() => entrer("demo")}
+              disabled={enCours !== null}
+            >
+              <Text className="font-semibold text-base">
+                {enCours === "demo" ? "Ouverture de la démo…" : "Essayer la démo"}
+              </Text>
+            </Button>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Ecran>

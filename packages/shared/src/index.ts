@@ -29,6 +29,7 @@ export {
   parMois,
 } from "./calendar.js";
 export { chargeEnTexte, formaterCharge, lireCharge, lireReps } from "./charge.js";
+export { COMPTE_DEMO, estCompteDemo, MESSAGE_DEMO } from "./demo.js";
 export {
   ATTRIBUTION_MEDIAS,
   type ExerciceDetail,

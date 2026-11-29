@@ -36,3 +36,30 @@ describe("l'inscription est close par la liste blanche", () => {
     expect(corps.message).toBe("Cette adresse n'est pas autorisée à créer un compte.");
   });
 });
+
+describe("le compte de démonstration ne touche pas à son compte", () => {
+  it("garde les actions qui fermeraient la démo aux autres, et laisse la déconnexion", async () => {
+    const { CHEMINS_COMPTE } = await import("./auth.js");
+    expect([...CHEMINS_COMPTE].sort()).toEqual(
+      [
+        "/change-email",
+        "/change-password",
+        "/delete-user",
+        "/revoke-other-sessions",
+        "/revoke-session",
+        "/revoke-sessions",
+        "/update-user",
+      ].sort(),
+    );
+    expect(CHEMINS_COMPTE).not.toContain("/sign-out");
+  });
+
+  it("laisse un visiteur sans session recevoir le refus ordinaire", async () => {
+    const res = await app.request("/api/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
+      body: JSON.stringify({ currentPassword: "a", newPassword: "bbbbbbbbbb" }),
+    });
+    expect(res.status).toBe(401);
+  });
+});

@@ -1,7 +1,9 @@
+import { estCompteDemo } from "@better-lift/shared";
 import { Redirect, Slot, useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BandeauDemo } from "@/components/bandeau-demo";
 import { BandeauSeance } from "@/components/bandeau-seance";
 import { PreparerHorsLigne } from "@/components/preparer-hors-ligne";
 import { authClient } from "@/lib/auth-client";
@@ -89,6 +91,8 @@ export default function Connecte() {
         <Slot />
         {/* Le mini-lecteur de Spotify : la séance en cours, au ras du bas. */}
         <View style={{ paddingBottom: bottom }}>
+          {/* En bas plutôt qu'en haut : chaque écran gère déjà sa marge haute. */}
+          {estCompteDemo(session?.user.email) ? <BandeauDemo /> : null}
           <BandeauSeance />
         </View>
       </View>

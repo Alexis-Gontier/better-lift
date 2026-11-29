@@ -2,10 +2,27 @@ import "./env.js";
 
 import { expo } from "@better-auth/expo";
 import { prisma } from "@better-lift/db";
-import { estAutorisee, normaliserListe } from "@better-lift/shared";
+import { estAutorisee, estCompteDemo, MESSAGE_DEMO, normaliserListe } from "@better-lift/shared";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+
+/**
+ * Les actions de compte refusées au compte de démonstration. Ses identifiants
+ * sont publics : un visiteur qui changerait le mot de passe, le nom ou l'e-mail,
+ * supprimerait le compte ou révoquerait les sessions fermerait la démo aux
+ * autres. `/sign-out` reste permis : il ne touche que sa propre session.
+ */
+export const CHEMINS_COMPTE = [
+  "/change-password",
+  "/update-user",
+  "/change-email",
+  "/delete-user",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+] as const;
+const CHEMINS_COMPTE_REFUSES: ReadonlySet<string> = new Set(CHEMINS_COMPTE);
 
 // Lue UNE FOIS au démarrage. Une liste vide fait échouer le démarrage : une
 // liste blanche qui laisse tout passer a l'apparence d'une protection sans en
@@ -65,6 +82,13 @@ export const auth = betterAuth({
   // deux devaient un jour diverger, c'est celui-ci qu'on supprime.
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (CHEMINS_COMPTE_REFUSES.has(ctx.path)) {
+        const session = await getSessionFromCtx(ctx);
+        if (estCompteDemo(session?.user.email)) {
+          throw new APIError("FORBIDDEN", { message: MESSAGE_DEMO });
+        }
+        return;
+      }
       if (ctx.path !== "/sign-up/email") return;
       const email = ctx.body?.email;
       if (typeof email === "string" && !estAutorisee(email, LISTE_BLANCHE)) {

@@ -45,6 +45,12 @@ Remove-Item Env:DIRECT_URL, Env:DATABASE_URL
 Les variables du terminal l'emportent sur le `.env`, qui continue de viser `dev`. Le semis est
 rejouable (`upsert` sur le slug).
 
+### Remettre la démo à neuf
+
+Même procédure, avec `pnpm db:demo` à la place de `pnpm db:seed` (le catalogue doit être semé).
+Le script recrée le compte `demo@better-lift.local` et redate ses séances par rapport au jour où il
+tourne : le rejouer de temps en temps, sinon la démo vieillit (« il y a 3 mois »).
+
 ### Éprouver le déploiement en local
 
 ```powershell
@@ -65,7 +71,12 @@ npx eas build --platform android --profile preview
 
 Le build tourne dans le cloud (file gratuite : jusqu'à une heure d'attente, ~15 min de build) et
 rend un lien vers l'APK, universel (installable aussi sur l'émulateur x86_64). Les artefacts
-expirent au bout de quatorze jours.
+expirent au bout de quatorze jours : l'APK public vit donc dans une release GitHub, **sous le nom
+`better-lift.apk`**, que le lien du README (`releases/latest/download/better-lift.apk`) attend.
+
+```powershell
+gh release create v<version> better-lift.apk --title "better-lift <version>" --notes "…"
+```
 
 - Chaque profil (`preview`, `production`) lit l'environnement EAS du même nom :
   `EXPO_PUBLIC_API_URL` (`https://better-lift.vercel.app/api`) doit y exister, sinon l'app vise
