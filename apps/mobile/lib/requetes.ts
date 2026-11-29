@@ -120,6 +120,34 @@ export function optionsHistoriqueExercice(slug: string) {
   });
 }
 
+/**
+ * Les faits de chaque séance depuis `depuis`, pour l'onglet Progrès. Rangé sous
+ * `["seances", …]` : l'envoi d'une séance invalide `["seances"]`, donc aussi ceci. Pas
+ * gardé hors ligne.
+ */
+export function optionsProgres(depuis: string) {
+  return queryOptions({
+    queryKey: ["seances", "progres", depuis],
+    queryFn: async () => {
+      const res = await api["tableau-de-bord"].$get({ query: { depuis } });
+      if (!res.ok) throw new Error("Les progrès n'ont pas pu être chargés.");
+      return res.json();
+    },
+  });
+}
+
+/** Les exercices déjà faits, leurs records et leur dernière fois ; même rangement. */
+export function optionsExercicesFaits() {
+  return queryOptions({
+    queryKey: ["seances", "progres", "exercices"],
+    queryFn: async () => {
+      const res = await api.exercices.faits.$get();
+      if (!res.ok) throw new Error("Les exercices faits n'ont pas pu être chargés.");
+      return (await res.json()).exercices;
+    },
+  });
+}
+
 type PageSeances = { seances: SeanceFil[]; total: number; page: number; taille: number };
 
 /**
@@ -150,6 +178,7 @@ export function useSupprimerSeance() {
       client.removeQueries({ queryKey: ["seances", "detail", id] });
       void client.invalidateQueries({ queryKey: ["seances", "precedents"] });
       void client.invalidateQueries({ queryKey: ["seances", "exercice"] });
+      void client.invalidateQueries({ queryKey: ["seances", "progres"] });
       void client.invalidateQueries({ queryKey: ["routines"] });
     },
   });
@@ -255,6 +284,10 @@ async function joindre<T>(appel: () => Promise<T>): Promise<T> {
   }
 }
 
+// Les écritures de routine n'ont pas de file d'envoi : hors ligne, elles échouent tout de
+// suite (« injoignable ») au lieu d'attendre en pause le retour du réseau, qui les rejouerait
+// derrière le dos de l'écran, ou laisserait un `mutateAsync` attendre pour toujours.
+
 /**
  * La routine reprend la séance du jour, depuis la fin. Invalide `["routines"]`
  * en entier : la liste (nombre de séries, durée) comme le détail.
@@ -262,11 +295,45 @@ async function joindre<T>(appel: () => Promise<T>): Promise<T> {
 export function useMettreAJourRoutine() {
   const client = useQueryClient();
   return useMutation({
+    networkMode: "always",
     mutationFn: async ({ id, saisie }: { id: string; saisie: RoutineSaisie }) => {
       const res = await joindre(() => api.routines[":id"].$put({ param: { id }, json: saisie }));
       if (!res.ok) return echec(res, "La routine n'a pas pu être mise à jour.");
     },
     onSettled: () => client.invalidateQueries({ queryKey: ["routines"] }),
+  });
+}
+
+/** Créer une routine : rend l'identifiant de la nouvelle, pour ouvrir sa page. */
+export function useCreerRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (saisie: RoutineSaisie) => {
+      const res = await joindre(() => api.routines.$post({ json: saisie }));
+      if (!res.ok) return echec(res, "La routine n'a pas pu être créée.");
+      return (await res.json()) as { id: string };
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["routines"] }),
+  });
+}
+
+/**
+ * Supprimer une routine. Déjà absente (404) : le but est atteint. Son détail est retiré du
+ * cache, pas invalidé (il referait un GET, soit un 404). Ses séances passées restent.
+ */
+export function useSupprimerRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (id: string) => {
+      const res = await joindre(() => api.routines[":id"].$delete({ param: { id } }));
+      if (!res.ok && res.status !== 404) return echec(res, "La routine n'a pas pu être supprimée.");
+    },
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: ["routines", "detail", id] });
+      void client.invalidateQueries({ queryKey: ["routines"] });
+    },
   });
 }
 

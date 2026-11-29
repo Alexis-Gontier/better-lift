@@ -7,14 +7,14 @@ import { authClient } from "@/lib/auth-client";
 import { useSeance } from "@/lib/seance";
 
 // Une fois par démarrage de l'application, pas à chaque retour sur les onglets :
-// replier la séance pour aller à l'accueil doit y rester.
+// replier la séance pour aller aux routines doit y rester.
 let repriseFaite = false;
 
 /**
  * L'application rouverte pendant une séance revient sur la séance, pas
- * sur l'accueil : en salle, c'est l'écran qu'on cherche. Le retour mène aux onglets.
+ * sur les routines : en salle, c'est l'écran qu'on cherche. Le retour mène aux onglets.
  *
- * Sans flash de l'accueil : la séance s'ouvre sans animation, et un fond
+ * Sans flash des onglets : la séance s'ouvre sans animation, et un fond
  * uni couvre les onglets jusqu'à ce qu'on y revienne — le disque se lit après
  * leur premier rendu, et ils se voyaient le temps que la séance se dessine.
  */
@@ -33,7 +33,7 @@ function RepriseAuDemarrage() {
     repriseFaite = true;
     if (!enCours.current) return setDevant(true);
     // Le voile reste SOUS la séance tant qu'elle est devant : `blur` part avant
-    // qu'elle ne soit dessinée, et l'accueil se voyait dans l'intervalle. Il
+    // qu'elle ne soit dessinée, et les onglets se voyaient dans l'intervalle. Il
     // part au retour sur les onglets.
     const retour = navigation.addListener("focus", () => setDevant(true));
     // Si la séance ne s'ouvre pas (navigation refusée), le voile ne reste pas.
@@ -57,7 +57,7 @@ function RepriseAuDemarrage() {
 
 /**
  * La garde de session : les onglets exigent un compte, et un seul
- * endroit le vérifie. Trois onglets, Routines · Historique · Profil ; la
+ * endroit le vérifie. Deux onglets, Routines · Progrès (les réglages s'ouvrent des Routines) ; la
  * séance et ses modales vivent sur la pile racine, par-dessus la barre.
  */
 export default function Connecte() {
@@ -86,8 +86,7 @@ export default function Connecte() {
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarreOnglets {...props} />}>
         {/* L'ordre des onglets est celui de la barre. */}
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="historique" />
-        <Tabs.Screen name="profil" />
+        <Tabs.Screen name="progres" />
       </Tabs>
       {/* Après les onglets : son voile passe devant eux. */}
       <RepriseAuDemarrage />

@@ -68,9 +68,14 @@ export default function RootLayout() {
                     : "default",
                 })}
               />
+              {/* L'éditeur avant `[id]` : sinon « editer » serait lu comme un identifiant. */}
+              <Stack.Screen name="routine/editer" options={{ presentation: "modal" }} />
               {/* La page d'une routine, par-dessus les onglets. */}
               <Stack.Screen name="routine/[id]" />
-              {/* Une séance passée, par-dessus l'onglet Historique. */}
+              {/* Les réglages, ouverts depuis l'engrenage des Routines. */}
+              <Stack.Screen name="reglages" />
+              {/* L'historique entier et une séance passée, ouverts depuis Progrès. */}
+              <Stack.Screen name="historique/index" />
               <Stack.Screen name="historique/[id]" />
               {/* La page d'un exercice, depuis la séance, une routine ou l'historique. */}
               <Stack.Screen name="exercice/[slug]" />

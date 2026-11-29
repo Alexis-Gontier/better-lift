@@ -131,3 +131,80 @@ export function versSaisie(b: Brouillon, systeme: UnitSystem): RoutineSaisie {
 /** Le brouillon sans ses clés locales : ce qu'on compare pour savoir s'il a changé. */
 export const empreinte = (b: Brouillon) =>
   JSON.stringify({ ...b, exercices: b.exercices.map(({ cle: _cle, ...e }) => e) });
+
+// --- Les opérations de l'éditeur ------------------------------------------------
+// Pures : chacune rend un nouveau brouillon, l'entrée n'est jamais modifiée.
+
+type ExerciceChoisi = { slug: string; nom: string; image: string | null };
+
+/** Change l'exercice `i` (et lui seul) ; les autres gardent leur identité. */
+function avecExercice(
+  b: Brouillon,
+  i: number,
+  changer: (e: ExerciceBrouillon) => ExerciceBrouillon,
+): Brouillon {
+  return { ...b, exercices: b.exercices.map((e, k) => (k === i ? changer(e) : e)) };
+}
+
+/** En fin de liste, trois séries vides chacun ; deux fois le même mouvement fait deux entrées. */
+export function ajouterExercices(b: Brouillon, choix: readonly ExerciceChoisi[]): Brouillon {
+  return {
+    ...b,
+    exercices: [...b.exercices, ...choix.map((c) => nouvelExercice(c.slug, c.nom, c.image))],
+  };
+}
+
+/** Un groupe réduit à un seul exercice n'en est plus un. */
+export function retirerExerciceBrouillon(b: Brouillon, i: number): Brouillon {
+  return { ...b, exercices: normaliserGroupes(b.exercices.filter((_, k) => k !== i)) };
+}
+
+/**
+ * Un autre mouvement à la même place, comme en séance : la forme des séries, le repos et
+ * le superset restent ; les valeurs partent, elles ne valaient que pour l'ancien.
+ */
+export function remplacerExerciceBrouillon(
+  b: Brouillon,
+  i: number,
+  choix: ExerciceChoisi,
+): Brouillon {
+  return avecExercice(b, i, (e) => ({
+    ...e,
+    slug: choix.slug,
+    nom: choix.nom,
+    image: choix.image,
+    series: e.series.map((s) => ({ type: s.type, reps: "", charge: "" })),
+  }));
+}
+
+/** Copie la dernière série en série normale, comme le web ; sans série, une vide. */
+export function ajouterSerieBrouillon(b: Brouillon, i: number): Brouillon {
+  return avecExercice(b, i, (e) => {
+    const derniere = e.series.at(-1);
+    const neuve: SerieBrouillon = derniere
+      ? { ...derniere, type: "NORMALE" }
+      : { type: "NORMALE", reps: "", charge: "" };
+    return { ...e, series: [...e.series, neuve] };
+  });
+}
+
+export function retirerSerieBrouillon(b: Brouillon, i: number, j: number): Brouillon {
+  return avecExercice(b, i, (e) => ({ ...e, series: e.series.filter((_, k) => k !== j) }));
+}
+
+export function modifierSerieBrouillon(
+  b: Brouillon,
+  i: number,
+  j: number,
+  patch: Partial<SerieBrouillon>,
+): Brouillon {
+  return avecExercice(b, i, (e) => ({
+    ...e,
+    series: e.series.map((s, k) => (k === j ? { ...s, ...patch } : s)),
+  }));
+}
+
+/** Le repos en texte ; vide, c'est le repos par défaut du compte. */
+export function modifierRepos(b: Brouillon, i: number, repos: string): Brouillon {
+  return avecExercice(b, i, (e) => ({ ...e, repos }));
+}

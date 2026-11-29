@@ -3,12 +3,12 @@ import { useCSSVariable } from "uniwind";
 
 /**
  * Le logo « La charge » : la tuile de l'icône de l'app, dessinée aux couleurs du
- * thème — `primary` pour la tuile, `primary-foreground` pour le symbole —, donc inversée en
- * sombre comme le favicon du web. Mêmes cotes que `assets/logo.svg`.
+ * thème — `foreground` pour la tuile, `background` pour le symbole —, noir et blanc, inversée
+ * en sombre comme le favicon du web. Mêmes cotes que `assets/logo.svg`.
  */
 export function Logo({ taille }: { taille: number }) {
-  const tuile = useCSSVariable("--color-primary") as string;
-  const symbole = useCSSVariable("--color-primary-foreground") as string;
+  const tuile = useCSSVariable("--color-foreground") as string;
+  const symbole = useCSSVariable("--color-background") as string;
   return (
     <Svg width={taille} height={taille} viewBox="0 0 256 256" accessible={false}>
       <Rect width={256} height={256} rx={57.6} fill={tuile} />

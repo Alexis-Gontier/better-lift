@@ -7,10 +7,10 @@ import {
   zonesTravaillees,
 } from "@better-lift/shared";
 import { useQueries } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react-native";
+import { ChevronDown, PersonStanding } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
-import { CarteMuscles, Silhouettes } from "@/components/routine/carte-muscles";
+import { View } from "react-native";
+import { CarteMuscles } from "@/components/routine/carte-muscles";
 import { Button } from "@/components/ui/button";
 import { FeuilleBasse } from "@/components/ui/feuille-basse";
 import { Icon } from "@/components/ui/icon";
@@ -18,15 +18,16 @@ import { Text } from "@/components/ui/text";
 import { optionsExercice } from "@/lib/requetes";
 import { formaterDuree } from "@/lib/temps";
 import { SYSTEME_UNITES } from "@/lib/unites";
+import { cn } from "@/lib/utils";
 import { PLAFOND_TEXTE_DENSE } from "./texte-dense";
 
-// La mini-silhouette : 200 × 400 à l'échelle 1, deux côte à côte dans la hauteur des chiffres.
-const ECHELLE_MINI = 0.12;
+const ROND =
+  "size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent";
 
 /**
- * L'en-tête de la séance, comme Hevy : replier, le nom, Terminer ; dessous
- * la durée, le volume, les séries, et les muscles déjà travaillés en petit, qui
- * s'ouvrent en grand d'un appui. Les muscles viennent de la fiche de chaque
+ * L'en-tête de la séance, comme Hevy : replier, le nom, les muscles, Terminer ; dessous
+ * la durée, le volume, les séries. Les muscles déjà travaillés s'ouvrent dans une
+ * feuille, par l'icône des pages de routine et d'exercice. Les muscles viennent de la fiche de chaque
  * exercice (gardée hors ligne) : la séance n'en porte pas.
  */
 export function EnTeteSeance({
@@ -54,47 +55,47 @@ export function EnTeteSeance({
   const zones = zonesTravaillees(exercices);
 
   return (
-    <View className="gap-2 border-border border-b px-4 pt-2 pb-3">
+    <View className="gap-3 px-4 pt-2 pb-3">
       <View className="flex-row items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
-          className="-ml-2"
+          className={cn("-ml-2", ROND)}
           onPress={onReplier}
           accessibilityLabel="Replier la séance"
         >
-          <Icon as={ChevronDown} className="size-6 text-muted-foreground" />
+          <Icon as={ChevronDown} className="size-6 text-foreground" />
         </Button>
-        <Text className="flex-1 font-semibold text-xl" numberOfLines={1} accessibilityRole="header">
+        <Text className="flex-1 font-bold text-xl" numberOfLines={1} accessibilityRole="header">
           {seance.nom}
         </Text>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(ROND, zones.length === 0 && "opacity-40")}
+          onPress={() => setGrand(true)}
+          disabled={zones.length === 0}
+          accessibilityLabel={
+            zones.length === 0
+              ? "Aucun muscle travaillé pour l'instant"
+              : `Muscles travaillés : ${zones.map((z) => LIBELLE_ZONE[z.zone]).join(", ")}`
+          }
+        >
+          <Icon as={PersonStanding} className="size-6 text-foreground" />
+        </Button>
         {/* Secondaire : terminer n'est pas l'action courante d'une séance. */}
-        <Button variant="outline" onPress={onTerminer}>
-          <Text>Terminer</Text>
+        <Button variant="secondary" className="h-10 rounded-full px-5" onPress={onTerminer}>
+          <Text className="font-semibold">Terminer</Text>
         </Button>
       </View>
 
-      <View className="flex-row items-center">
+      <View className="flex-row">
         <Chiffre
           libelle="Durée"
           valeur={formaterDuree(secondesEcoulees(seance.debut, maintenant))}
         />
         <Chiffre libelle="Volume" valeur={formaterCharge(bilan.volumeKg, SYSTEME_UNITES)} />
         <Chiffre libelle="Séries" valeur={`${bilan.seriesFaites}/${totalSeries}`} />
-        <Pressable
-          onPress={() => setGrand(true)}
-          disabled={zones.length === 0}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={
-            zones.length === 0
-              ? "Aucun muscle travaillé pour l'instant"
-              : `Muscles travaillés : ${zones.map((z) => LIBELLE_ZONE[z.zone]).join(", ")}. Agrandir`
-          }
-          className="flex-row gap-0.5 rounded-md px-1 active:bg-accent"
-        >
-          <Silhouettes zones={zones} echelle={ECHELLE_MINI} />
-        </Pressable>
       </View>
 
       <View
@@ -102,14 +103,14 @@ export function EnTeteSeance({
         accessibilityLabel={`${bilan.seriesFaites} séries faites sur ${totalSeries}`}
       >
         <View
-          className="h-1 bg-foreground"
+          className="h-1 rounded-full bg-primary"
           style={{ width: `${totalSeries ? (bilan.seriesFaites / totalSeries) * 100 : 0}%` }}
         />
       </View>
 
       <FeuilleBasse visible={grand} onFermer={() => setGrand(false)}>
         <View className="gap-3 px-2 pb-2">
-          <Text className="font-semibold text-lg" accessibilityRole="header">
+          <Text className="font-bold text-xl" accessibilityRole="header">
             Muscles travaillés
           </Text>
           <CarteMuscles exercices={exercices} nu />
@@ -127,7 +128,7 @@ function Chiffre({ libelle, valeur }: { libelle: string; valeur: string }) {
       </Text>
       <Text
         maxFontSizeMultiplier={PLAFOND_TEXTE_DENSE}
-        className="font-semibold tabular-nums"
+        className="font-bold text-lg tabular-nums"
         numberOfLines={1}
       >
         {valeur}

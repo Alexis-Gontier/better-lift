@@ -1,9 +1,10 @@
 @import "tailwindcss";
 @import "uniwind";
 
-/* Tokens du mobile : direction A, « Instrument sobre », mêmes valeurs que le web
-   (vérifiées par scripts/contrastes.mjs). L'action est un aplat de primary, le record un contour de
-   record (même bleu) ; le danger garde destructive. */
+/* Tokens du mobile : noir et blanc, sombre d'abord ; mêmes valeurs que le web (vérifiées par
+   scripts/contrastes.mjs). L'action est l'encre du thème : noire en clair, blanche en sombre, et
+   son texte l'inverse. Les surfaces s'élèvent par paliers de gris neutre ; seul le danger garde
+   une couleur (destructive). */
 @layer theme {
   :root {
     @variant light {
@@ -13,7 +14,7 @@
       --color-card-foreground: #0b0b0c;
       --color-popover: #ffffff;
       --color-popover-foreground: #0b0b0c;
-      --color-primary: #2440f0;
+      --color-primary: #0b0b0c;
       --color-primary-foreground: #ffffff;
       --color-secondary: #ecece9;
       --color-secondary-foreground: #0b0b0c;
@@ -24,34 +25,34 @@
       --color-destructive: #c8281e;
       --color-border: #e2e2df;
       --color-input: #e2e2df;
-      --color-ring: #2440f0;
-      --color-record: #2440f0;
-      --color-record-surface: #e8ecfe;
+      --color-ring: #0b0b0c;
+      --color-record: #0b0b0c;
+      --color-record-surface: #ecece9;
       /* Silhouette des muscles : les secondaires, en gris sous l'encre des principaux. */
       --color-muscle-secondaire: #a3a3a6;
     }
     @variant dark {
-      --color-background: #0e0e10;
-      --color-foreground: #f2f2f0;
-      --color-card: #17171a;
-      --color-card-foreground: #f2f2f0;
-      --color-popover: #17171a;
-      --color-popover-foreground: #f2f2f0;
-      --color-primary: #7088ff;
-      --color-primary-foreground: #0b0b0c;
-      --color-secondary: #1f1f23;
-      --color-secondary-foreground: #f2f2f0;
-      --color-muted: #1f1f23;
-      --color-muted-foreground: #9a9aa0;
-      --color-accent: #1f1f23;
-      --color-accent-foreground: #f2f2f0;
-      --color-destructive: #f2554a;
-      --color-border: #2a2a2f;
-      --color-input: #2a2a2f;
-      --color-ring: #7088ff;
-      --color-record: #7088ff;
-      --color-record-surface: #1c2147;
-      --color-muscle-secondaire: #6e6e75;
+      --color-background: #121212;
+      --color-foreground: #f5f5f5;
+      --color-card: #1e1e1e;
+      --color-card-foreground: #f5f5f5;
+      --color-popover: #1e1e1e;
+      --color-popover-foreground: #f5f5f5;
+      --color-primary: #f5f5f5;
+      --color-primary-foreground: #0a0a0a;
+      --color-secondary: #2a2a2a;
+      --color-secondary-foreground: #f5f5f5;
+      --color-muted: #2a2a2a;
+      --color-muted-foreground: #a7a7a7;
+      --color-accent: #2a2a2a;
+      --color-accent-foreground: #f5f5f5;
+      --color-destructive: #ff6b61;
+      --color-border: #2e2e2e;
+      --color-input: #2e2e2e;
+      --color-ring: #f5f5f5;
+      --color-record: #f5f5f5;
+      --color-record-surface: #2a2a2a;
+      --color-muscle-secondaire: #6e6e6e;
     }
   }
 }

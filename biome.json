@@ -9,6 +9,7 @@
       "!**/node_modules",
       "!.claude",
       "!.superpowers",
+      "!**/.impeccable",
       "!apps/web/e2e/.auth",
       "!apps/web/test-results",
       "!**/.expo",

@@ -6,6 +6,7 @@ import {
   avecPrecedents,
   defaireSuperset,
   delierExercice,
+  deplacerExercice,
   groupes,
   lierExercices,
   marquerReposSignale,
@@ -39,6 +40,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { attendreChoix } from "@/lib/choix-exercices";
 import { useConfirmer, useFeuille } from "@/lib/confirmation";
+import { ouvrirReorganisation, versElements } from "@/lib/reorganisation";
 import { chargerPrecedents, optionsPreferences } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
 import { useMaintenant } from "@/lib/temps";
@@ -89,6 +91,28 @@ export default function Seance() {
     courante.current = apres;
     modifier(apres);
     return apres;
+  };
+
+  /**
+   * La modale « Réorganiser » lit la liste déposée ici ; chaque dépôt passe par `changer`,
+   * puis la liste se relit depuis la séance du moment.
+   */
+  const elements = (x: SeanceEnCours) => {
+    const vus = new Map<string, number>();
+    const cles = x.exercices.map((e) => {
+      const n = (vus.get(e.slug) ?? 0) + 1;
+      vus.set(e.slug, n);
+      return `${e.slug}#${n}`;
+    });
+    return versElements(x.exercices, cles);
+  };
+  const reorganiser = () => {
+    if (!courante.current) return;
+    ouvrirReorganisation(elements(courante.current), (de, vers) => {
+      const apres = changer((x) => deplacerExercice(x, de, vers));
+      return apres ? elements(apres) : [];
+    });
+    router.push("/reorganiser");
   };
 
   // L'écran RELIT le disque à chaque affichage (§ 8) : c'est le même chemin
@@ -215,7 +239,7 @@ export default function Seance() {
       <ScrollView
         ref={defilement}
         // De la marge en bas : le bandeau de repos ne cache jamais la dernière série.
-        contentContainerClassName="px-3 pt-3 pb-48"
+        contentContainerClassName="px-4 pt-4 pb-48"
         keyboardShouldPersistTaps="handled"
         onScroll={(e) => {
           defilementY.current = e.nativeEvent.contentOffset.y;
@@ -280,7 +304,7 @@ export default function Seance() {
                   onRetirerSerie={(iS) => changer((s) => retirerSerie(s, iE, iS))}
                   onNote={(note) => changer((s) => modifierNote(s, iE, note))}
                   onRepos={(sec) => changer((s) => modifierReposExercice(s, iE, sec))}
-                  onReorganiser={() => router.push("/reorganiser")}
+                  onReorganiser={reorganiser}
                   onOuvrir={() =>
                     router.push({ pathname: "/exercice/[slug]", params: { slug: e.slug } })
                   }
@@ -293,16 +317,23 @@ export default function Seance() {
         })}
         <View className="gap-2">
           {/* Sans exercice, il n'y a pas de ✓ : ajouter devient l'action pleine. */}
-          <Button variant={vide ? "default" : "secondary"} className="h-12" onPress={ajouter}>
+          <Button
+            variant={vide ? "default" : "secondary"}
+            className="h-12 rounded-full"
+            onPress={ajouter}
+          >
             <Icon
               as={Plus}
               className={vide ? "size-5 text-primary-foreground" : "size-5 text-foreground"}
             />
-            <Text>Ajouter un exercice</Text>
+            <Text className="font-semibold">Ajouter un exercice</Text>
           </Button>
-          {/* Visible sans crier : un contour à la couleur du danger, la
-              confirmation derrière. */}
-          <Button variant="outline" className="h-12 border-destructive" onPress={abandonner}>
+          {/* Visible sans crier : le texte à la couleur du danger, la confirmation derrière. */}
+          <Button
+            variant="ghost"
+            className="h-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+            onPress={abandonner}
+          >
             <Icon as={Trash2} className="size-4 text-destructive" />
             <Text className="text-destructive">Abandonner la séance</Text>
           </Button>

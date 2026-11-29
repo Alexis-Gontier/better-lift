@@ -2,16 +2,14 @@ import { PREFERENCES_DEFAUT } from "@better-lift/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
 import { FileEnvoi } from "@/components/file-envoi";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Icon } from "@/components/ui/icon";
-import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
-import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { authClient } from "@/lib/auth-client";
 import { useConfirmer, useFeuille } from "@/lib/confirmation";
 import { persister } from "@/lib/hors-ligne";
@@ -23,13 +21,16 @@ import { cn } from "@/lib/utils";
 import { useVibrations } from "@/lib/vibrations";
 
 const THEMES: Record<ChoixTheme, string> = { systeme: "Système", sombre: "Sombre", clair: "Clair" };
+// Les bornes du contrat : de 1 à 7 séances par semaine.
+const OBJECTIFS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /**
- * Le Profil, au minimum : ce qui sert en salle — thème, repos par défaut
- * (sur le compte), vibrations — et la déconnexion. Le bilan, l'objectif et
+ * Les Réglages : le compte en tête, puis l'entraînement — objectif par semaine et repos
+ * par défaut (sur le compte), vibrations (sur le téléphone) —, l'affichage, et la
+ * déconnexion. Le bilan, l'objectif et
  * l'export vivent sur le web. Une séance pas encore envoyée passe avant tout.
  */
-export default function Profil() {
+export default function Reglages() {
   const router = useRouter();
   const client = useQueryClient();
   const { data: session } = authClient.useSession();
@@ -52,6 +53,15 @@ export default function Profil() {
         onPress: () => ecrire.mutate({ ...prefs, reposDefautSec: sec }),
       })),
     });
+  const choisirObjectif = () =>
+    feuille({
+      titre: "Objectif par semaine",
+      options: [null, ...OBJECTIFS].map((n) => ({
+        libelle: n ? `${n} séance${n > 1 ? "s" : ""}` : "Aucun",
+        choisie: prefs.objectifHebdo === n,
+        onPress: () => ecrire.mutate({ ...prefs, objectifHebdo: n }),
+      })),
+    });
   const choisirTheme = () =>
     feuille({
       titre: "Thème",
@@ -70,6 +80,9 @@ export default function Profil() {
     // Le cache gardé sur le disque part aussi : le compte suivant ne doit
     // jamais voir les routines du précédent, même hors ligne.
     await persister.removeClient();
+    // Réglages est poussé par-dessus les onglets : revenir au pied de la pile d'abord, sinon
+    // le retour depuis la connexion ramènerait aux onglets d'un compte parti.
+    router.dismissAll();
     router.replace("/connexion");
   };
 
@@ -88,17 +101,53 @@ export default function Profil() {
       : void seDeconnecter();
 
   return (
-    <Ecran className="flex-1 bg-background" edges={["top"]}>
-      <TitreOnglet titre="Profil" />
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
+    <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <View className="h-14 flex-row items-center gap-2 px-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => router.back()}
+          accessibilityLabel="Retour"
+        >
+          <Icon as={ChevronLeft} className="size-6 text-foreground" />
+        </Button>
+        <Text className="font-bold text-xl" accessibilityRole="header">
+          Réglages
+        </Text>
+      </View>
+      <ScrollView contentContainerClassName="gap-8 px-4 pb-8">
+        {/* Le compte, comme l'en-tête d'un profil : l'initiale en rond, l'adresse. */}
+        <View className="flex-row items-center gap-4">
+          <View className="size-16 items-center justify-center rounded-full bg-secondary">
+            <Text className="font-bold text-2xl">
+              {(session?.user.email ?? "?").charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="font-bold text-base" numberOfLines={1}>
+              {session?.user.email ?? "—"}
+            </Text>
+            <Text className="text-muted-foreground text-sm">
+              Version {Constants.expoConfig?.version ?? "—"}
+            </Text>
+          </View>
+        </View>
+
         {/* Rien en attente : la section n'existe pas. */}
         <FileEnvoi />
 
-        <View className="overflow-hidden rounded-lg border border-border">
-          <Ligne libelle="Thème" onPress={choisirTheme}>
-            <Text className="text-muted-foreground">{THEMES[theme]}</Text>
+        <Groupe titre="Entraînement">
+          <Ligne
+            libelle="Objectif"
+            detail="Les séances visées par semaine."
+            onPress={choisirObjectif}
+            inactif={!preferences.data}
+          >
+            <Text className="text-muted-foreground">
+              {prefs.objectifHebdo ? `${prefs.objectifHebdo} par semaine` : "Aucun"}
+            </Text>
           </Ligne>
-          <Separator />
           <Ligne
             libelle="Repos par défaut"
             detail="Pour les exercices sans repos propre."
@@ -109,7 +158,6 @@ export default function Profil() {
               {prefs.reposDefautSec ? libelleRepos(prefs.reposDefautSec) : "Aucun"}
             </Text>
           </Ligne>
-          <Separator />
           <Ligne libelle="Vibrations" detail="Série validée, fin du repos.">
             <Switch
               value={vibrations}
@@ -117,25 +165,34 @@ export default function Profil() {
               accessibilityLabel="Vibrations"
               trackColorOnClassName="accent-primary"
               trackColorOffClassName="accent-input"
-              thumbColorClassName="accent-background"
+              thumbColorClassName="accent-foreground"
             />
           </Ligne>
-        </View>
+        </Groupe>
 
-        <View className="gap-0.5 px-1">
-          <Text className="text-muted-foreground text-sm" numberOfLines={1}>
-            {session?.user.email ?? "—"}
-          </Text>
-          <Text className="text-muted-foreground text-sm">
-            Version {Constants.expoConfig?.version ?? "—"}
-          </Text>
-        </View>
+        <Groupe titre="Affichage">
+          <Ligne libelle="Thème" onPress={choisirTheme}>
+            <Text className="text-muted-foreground">{THEMES[theme]}</Text>
+          </Ligne>
+        </Groupe>
 
-        <Button variant="outline" className="h-12" onPress={confirmer}>
-          <Text className="text-destructive">Se déconnecter</Text>
+        <Button variant="secondary" className="h-12 rounded-full" onPress={confirmer}>
+          <Text className="font-semibold text-base text-destructive">Se déconnecter</Text>
         </Button>
       </ScrollView>
     </Ecran>
+  );
+}
+
+/** Un groupe de réglages : son titre en gras, ses lignes sans cadre. */
+function Groupe({ titre, children }: { titre: string; children: ReactNode }) {
+  return (
+    <View className="gap-1">
+      <Text className="pb-1 font-bold text-xl" accessibilityRole="header">
+        {titre}
+      </Text>
+      {children}
+    </View>
   );
 }
 
@@ -156,19 +213,19 @@ function Ligne({
   const contenu = (
     <>
       <View className="flex-1 gap-0.5">
-        <Text className="font-medium">{libelle}</Text>
+        <Text className="font-semibold text-base">{libelle}</Text>
         {detail ? <Text className="text-muted-foreground text-sm">{detail}</Text> : null}
       </View>
       {children}
-      {onPress ? <Icon as={ChevronRight} className="size-4.5 text-muted-foreground" /> : null}
+      {onPress ? <Icon as={ChevronRight} className="size-5 text-muted-foreground" /> : null}
     </>
   );
-  const classe = "min-h-14 flex-row items-center gap-3 px-4 py-3";
+  const classe = "min-h-16 flex-row items-center gap-3 py-2";
   return onPress ? (
     <Pressable
       onPress={onPress}
       disabled={inactif}
-      className={cn(classe, "active:bg-accent", inactif && "opacity-50")}
+      className={cn(classe, "active:opacity-60", inactif && "opacity-50")}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactif }}
     >

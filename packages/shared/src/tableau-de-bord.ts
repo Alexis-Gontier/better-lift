@@ -146,9 +146,9 @@ export function semaineEnCours(seances: readonly FaitSeance[], maintenant: Date,
   return { jours, seances: n };
 }
 
-/** Séances et volume par intervalle, chacun présent même vide. */
+/** Séances, volume et durée par intervalle, chacun présent même vide. */
 export function tendance(seances: readonly FaitSeance[], b: Bornes, fuseau: string) {
-  const points = b.intervalles.map((debut) => ({ debut, seances: 0, volumeKg: 0 }));
+  const points = b.intervalles.map((debut) => ({ debut, seances: 0, volumeKg: 0, dureeSec: 0 }));
   for (const s of seances) {
     const j = jour(s, fuseau);
     if (j < b.debut) continue;
@@ -161,8 +161,37 @@ export function tendance(seances: readonly FaitSeance[], b: Bornes, fuseau: stri
     if (!point) continue;
     point.seances++;
     point.volumeKg = Math.round(point.volumeKg + s.volumeKg);
+    point.dureeSec += Math.max(0, Math.round((Date.parse(s.fin) - Date.parse(s.debut)) / 1000));
   }
   return points;
+}
+
+/** Un jour du calendrier et les séances commencées ce jour-là, dans le fuseau. */
+export type JourCalendrier = { jour: string; seances: string[] };
+
+/**
+ * Le mois (« 2026-10 ») en semaines du lundi, comme un calendrier mural : `null` pour les
+ * cases d'avant le 1er et d'après le dernier jour. Chaque jour porte les `id` de ses séances,
+ * dans l'ordre reçu.
+ */
+export function calendrierMois(
+  seances: readonly FaitSeance[],
+  mois: string,
+  fuseau: string,
+): (JourCalendrier | null)[][] {
+  const premier = `${mois}-01`;
+  const nbJours = Math.round((enMs(moisDecale(premier, 1)) - enMs(premier)) / JOUR_MS);
+  const decalage = (new Date(enMs(premier)).getUTCDay() + 6) % 7;
+  const cases: (JourCalendrier | null)[] = Array.from({ length: decalage }, () => null);
+  const parJour = new Map<string, JourCalendrier>();
+  for (let i = 0; i < nbJours; i++) {
+    const j = { jour: enJour(enMs(premier) + i * JOUR_MS), seances: [] as string[] };
+    parJour.set(j.jour, j);
+    cases.push(j);
+  }
+  for (const s of seances) parJour.get(jour(s, fuseau))?.seances.push(s.id);
+  while (cases.length % 7) cases.push(null);
+  return Array.from({ length: cases.length / 7 }, (_, i) => cases.slice(i * 7, i * 7 + 7));
 }
 
 /** Une zone de la silhouette et ses séries de la période ; `niveau` 4 = la plus travaillée. */

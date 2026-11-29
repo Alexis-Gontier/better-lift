@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bornesPeriode,
+  calendrierMois,
   chargeMuscles,
   chiffresCles,
   depuisPour,
@@ -117,10 +118,10 @@ describe("tendance", () => {
       PARIS,
     );
     expect(t).toEqual([
-      { debut: "2026-09-21", seances: 1, volumeKg: 1000 },
-      { debut: "2026-09-28", seances: 0, volumeKg: 0 },
-      { debut: "2026-10-05", seances: 0, volumeKg: 0 },
-      { debut: "2026-10-12", seances: 1, volumeKg: 1000 },
+      { debut: "2026-09-21", seances: 1, volumeKg: 1000, dureeSec: 0 },
+      { debut: "2026-09-28", seances: 0, volumeKg: 0, dureeSec: 0 },
+      { debut: "2026-10-05", seances: 0, volumeKg: 0, dureeSec: 0 },
+      { debut: "2026-10-12", seances: 1, volumeKg: 1000, dureeSec: 0 },
     ]);
   });
 
@@ -128,7 +129,49 @@ describe("tendance", () => {
     const b = bornesPeriode("1a", MAINTENANT, PARIS);
     const t = tendance([seance("2026-10-01T17:00:00.000Z")], b, PARIS);
     expect(t).toHaveLength(12);
-    expect(t.at(-1)).toEqual({ debut: "2026-10-01", seances: 1, volumeKg: 1000 });
+    expect(t.at(-1)).toEqual({ debut: "2026-10-01", seances: 1, volumeKg: 1000, dureeSec: 0 });
+  });
+
+  it("additionne la durée des séances de l'intervalle", () => {
+    const b = bornesPeriode("4s", MAINTENANT, PARIS);
+    const t = tendance(
+      [
+        seance("2026-10-12T17:00:00.000Z", { fin: "2026-10-12T18:00:00.000Z" }),
+        seance("2026-10-14T17:00:00.000Z", { fin: "2026-10-14T17:30:00.000Z" }),
+      ],
+      b,
+      PARIS,
+    );
+    expect(t.at(-1)?.dureeSec).toBe(5400);
+  });
+});
+
+describe("calendrierMois", () => {
+  it("découpe le mois en semaines du lundi, cases vides autour", () => {
+    // Octobre 2026 commence un jeudi et finit un samedi.
+    const c = calendrierMois([], "2026-10", PARIS);
+    expect(c).toHaveLength(5);
+    expect(c[0]?.slice(0, 3)).toEqual([null, null, null]);
+    expect(c[0]?.[3]).toEqual({ jour: "2026-10-01", seances: [] });
+    expect(c[4]?.[5]).toEqual({ jour: "2026-10-31", seances: [] });
+    expect(c[4]?.[6]).toBeNull();
+  });
+
+  it("range chaque séance à son jour civil dans le fuseau, et seulement le mois demandé", () => {
+    const c = calendrierMois(
+      [
+        // Mardi 14 octobre 23 h 30 UTC = mercredi 15 à 1 h 30 à Paris.
+        seance("2026-10-14T23:30:00.000Z", { id: "a" }),
+        seance("2026-10-15T17:00:00.000Z", { id: "b" }),
+        seance("2026-09-30T17:00:00.000Z", { id: "c" }),
+      ],
+      "2026-10",
+      PARIS,
+    );
+    const jours = c.flat().filter((j) => j !== null);
+    expect(jours.find((j) => j.jour === "2026-10-15")?.seances).toEqual(["a", "b"]);
+    expect(jours.find((j) => j.jour === "2026-10-14")?.seances).toEqual([]);
+    expect(jours.flatMap((j) => j.seances)).not.toContain("c");
   });
 });
 

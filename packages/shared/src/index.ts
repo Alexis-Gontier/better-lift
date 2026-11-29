@@ -1,12 +1,20 @@
-export { routineASuivre } from "./accueil.js";
 export { estAutorisee, normaliserListe } from "./allowlist.js";
 export { apercuExercices } from "./apercu.js";
 export {
+  ajouterExercices,
+  ajouterSerieBrouillon,
   type Brouillon,
   brouillonValide,
+  chargeInvalide,
   type ExerciceBrouillon,
   empreinte,
+  modifierRepos,
+  modifierSerieBrouillon,
   nouvelExercice,
+  remplacerExerciceBrouillon,
+  repsInvalides,
+  retirerExerciceBrouillon,
+  retirerSerieBrouillon,
   type SerieBrouillon,
   versBrouillon,
   versSaisie,
@@ -15,7 +23,6 @@ export {
   cleJour,
   decalerDeJours,
   formatHeure,
-  formatJour,
   formatJourCourt,
   formatJourSemaine,
   formatMois,
@@ -82,6 +89,9 @@ export {
   deplacementRoutine,
   dossierSaisi,
   dureeEstimeeSec,
+  ICONES_ROUTINE,
+  type IconeRoutine,
+  iconeRoutine,
   LIBELLE_TYPE_SERIE,
   ordreDossiers,
   ordreRoutines,
@@ -126,6 +136,7 @@ export {
   versEnvoi,
 } from "./seance.js";
 export {
+  deplacerAvecGroupes,
   type GroupeSuperset,
   groupeDe,
   groupes,
@@ -141,6 +152,7 @@ export {
   bornesPeriode,
   type ChargeZone,
   type ChiffresCles,
+  calendrierMois,
   chargeMuscles,
   chiffresCles,
   depuisPour,

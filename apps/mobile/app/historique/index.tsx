@@ -1,32 +1,41 @@
 import { formaterCharge, formatMois, parMois, type SeanceFil } from "@better-lift/shared";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, SectionList, View } from "react-native";
 import { CarteSeance, filEnAttente } from "@/components/historique/carte-seance";
+import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { TitreOnglet } from "@/components/ui/titre-onglet";
 import { FUSEAU } from "@/lib/fuseau";
 import { useTirerPourRafraichir } from "@/lib/rafraichir";
-import { optionsSeances } from "@/lib/requetes";
+import { optionsRoutines, optionsSeances } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
 import { SYSTEME_UNITES } from "@/lib/unites";
 
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
- * L'onglet Historique, comme celui du web : les séances, la plus récente en haut,
+ * L'historique entier, ouvert depuis Progrès : les séances, la plus récente en haut,
  * groupées par mois, lues page par page en défilant. Une séance terminée qui attend le
  * réseau vient en tête, « En attente d'envoi ». La liste n'est pas gardée hors ligne
  * (elle grossit sans fin).
  */
-export default function Historique() {
+export default function PageHistorique() {
   const router = useRouter();
   const requete = useInfiniteQuery(optionsSeances());
   const tirer = useTirerPourRafraichir(() => requete.refetch());
   const { file } = useSeance();
+  // L'icône de chaque routine, lue dans la liste des routines déjà en cache.
+  const icones = useQuery({
+    ...optionsRoutines(),
+    select: (d) => new Map(d.routines.map((r) => [r.id, r.icone ?? null])),
+  }).data;
+  const iconeDe = (s: SeanceFil) => (s.routineId ? icones?.get(s.routineId) : null);
   const seances = requete.data?.pages.flatMap((p) => p.seances) ?? [];
   // Une séance envoyée sort de la file APRÈS la réponse : le temps de la relecture, elle
   // serait deux fois dans la liste.
@@ -37,9 +46,9 @@ export default function Historique() {
     .reverse();
 
   const attente = enAttente.length > 0 && (
-    <View className="gap-2 px-4 pb-4">
+    <View className="px-4 pb-4">
       {enAttente.map((s) => (
-        <CarteSeance key={s.id} seance={s} enAttente />
+        <CarteSeance key={s.id} seance={s} icone={iconeDe(s)} enAttente />
       ))}
     </View>
   );
@@ -82,8 +91,8 @@ export default function Historique() {
         stickySectionHeadersEnabled={false}
         ListHeaderComponent={attente || null}
         renderSectionHeader={({ section }) => (
-          <View className="flex-row items-baseline justify-between px-4 pt-2 pb-2">
-            <Text className="font-medium" accessibilityRole="header">
+          <View className="flex-row items-baseline justify-between px-4 pt-4 pb-1">
+            <Text className="font-bold text-xl" accessibilityRole="header">
               {majuscule(formatMois(section.mois))}
             </Text>
             <Text className="text-muted-foreground text-sm tabular-nums">
@@ -96,8 +105,12 @@ export default function Historique() {
           </View>
         )}
         renderItem={({ item }) => (
-          <View className="px-4 pb-2">
-            <CarteSeance seance={item} onOuvrir={() => router.push(`/historique/${item.id}`)} />
+          <View className="px-4">
+            <CarteSeance
+              seance={item}
+              icone={iconeDe(item)}
+              onOuvrir={() => router.push(`/historique/${item.id}`)}
+            />
           </View>
         )}
         onEndReached={() => {
@@ -116,7 +129,18 @@ export default function Historique() {
   };
 
   return (
-    <Ecran className="flex-1 bg-background" edges={["top"]}>
+    <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <View className="h-14 flex-row items-center px-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+          onPress={() => router.back()}
+          accessibilityLabel="Retour"
+        >
+          <Icon as={ChevronLeft} className="size-6 text-foreground" />
+        </Button>
+      </View>
       <TitreOnglet titre="Historique" />
       {corps()}
     </Ecran>
