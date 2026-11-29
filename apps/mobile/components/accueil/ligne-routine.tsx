@@ -69,3 +69,38 @@ export function TuileRoutine({ routine, onOuvrir }: Props) {
     </Pressable>
   );
 }
+
+/**
+ * Une routine récente, en carte basse comme les raccourcis du haut de Spotify : la tuile
+ * collée à gauche, le nom et le jour de la dernière fois. Deux par rangée.
+ */
+export function CarteRecente({ routine, onOuvrir }: Props) {
+  const derniere = routine.derniereSeance ? joursEcoules(routine.derniereSeance, FUSEAU) : null;
+  return (
+    <Pressable
+      onPress={onOuvrir}
+      accessibilityRole="button"
+      accessibilityLabel={`${routine.nom}, ${ilYa(derniere)}`}
+      accessibilityHint="Ouvre la routine"
+      className="h-16 flex-row items-center overflow-hidden rounded-lg bg-secondary active:opacity-60"
+    >
+      <View className="size-16 items-center justify-center bg-muted">
+        <Icon as={dessinIcone(routine.icone)} className="size-6 text-foreground" />
+      </View>
+      {/* Une fente du fond de page entre la tuile et le texte : leurs fonds sont trop proches. */}
+      <View className="h-full bg-background" style={{ width: 2 }} />
+      <View className="flex-1 gap-0.5 pr-2 pl-3">
+        <Text className="font-bold text-sm" numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          {routine.nom}
+        </Text>
+        <Text
+          className="text-muted-foreground text-xs"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.3}
+        >
+          {ilYa(derniere)}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
