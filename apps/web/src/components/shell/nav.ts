@@ -1,20 +1,22 @@
-import {
-  Dumbbell,
-  History,
-  LayoutDashboard,
-  ListChecks,
-  type LucideIcon,
-  Trophy,
-} from "lucide-react";
+import { Dumbbell, History, ListChecks, type LucideIcon } from "lucide-react";
 import type { FileRouteTypes } from "@/routeTree.gen";
 
 type NavItem = { title: string; to: FileRouteTypes["to"]; icon: LucideIcon };
 
-/** La barre latérale, d'une seule liste sans intitulé de groupe. */
-export const NAV_ITEMS: NavItem[] = [
-  { title: "Accueil", to: "/", icon: LayoutDashboard },
-  { title: "Routines", to: "/routines", icon: ListChecks },
-  { title: "Historique", to: "/history", icon: History },
-  { title: "Records", to: "/records", icon: Trophy },
-  { title: "Exercices", to: "/exercises", icon: Dumbbell },
+/** La barre latérale, en groupes titrés : s'entraîner d'abord, la bibliothèque ensuite. */
+export const NAV_GROUPS: { titre: string; items: NavItem[] }[] = [
+  {
+    titre: "Entraînement",
+    items: [
+      { title: "Routines", to: "/routines", icon: ListChecks },
+      { title: "Historique", to: "/history", icon: History },
+    ],
+  },
+  {
+    titre: "Bibliothèque",
+    items: [{ title: "Exercices", to: "/exercises", icon: Dumbbell }],
+  },
 ];
+
+/** Toutes les pages de la barre, à plat : la palette de recherche les propose. */
+export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);

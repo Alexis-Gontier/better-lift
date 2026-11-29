@@ -114,15 +114,16 @@ export function ListDetailPage({
       </div>
     ) : (
       <ScrollArea key={pathname} className="h-full [&_[data-slot=scroll-area-viewport]>div]:block!">
-        <div className="@container flex min-h-[calc(100svh-3rem)] flex-col gap-6 p-6 pb-24 *:shrink-0">
+        <div className="@container flex min-h-[calc(100svh-3rem)] flex-col gap-6 p-6 pb-24 *:shrink-0 md:min-h-[calc(100svh-4rem)]">
           {detail}
         </div>
       </ScrollArea>
     );
 
   return (
-    // La hauteur se pose sur un parent : le groupe impose `height: 100%` en style en ligne.
-    <div ref={setBox} className="h-[calc(100svh-3rem)]">
+    // La hauteur se pose sur un parent : le groupe impose `height: 100%` en style en ligne. Au
+    // large, la carte du contenu a 0,5 rem de marge en haut et en bas : 1 rem de moins.
+    <div ref={setBox} className="h-[calc(100svh-3rem)] md:h-[calc(100svh-4rem)]">
       {single ? (
         open ? (
           detailPane
@@ -170,7 +171,7 @@ export function DetailHeader({ title, subtitle, actions, tabs }: HeaderProps) {
   return (
     <div
       className={cn(
-        "sticky top-0 z-10 -mx-6 -mt-6 flex flex-col gap-3 border-b bg-background px-6 pt-6",
+        "sticky top-0 z-10 -mx-6 -mt-6 flex flex-col gap-3 border-b bg-card px-6 pt-6",
         !tabs && "pb-4",
       )}
     >
