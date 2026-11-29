@@ -85,7 +85,6 @@ export function setsSummary(series: readonly SerieBrouillon[]): string {
       };
     }),
     SYSTEME,
-    "W",
   );
 }
 

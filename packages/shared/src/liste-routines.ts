@@ -62,14 +62,10 @@ const plage = (valeurs: readonly number[], format: (min: number, max: number) =>
 
 /**
  * Le résumé d'un exercice replié : « 3 × 12 · 10 kg », des plages quand les séries
- * varient (« 3 × 10–12 · 8–10,5 kg »), les échauffements devant (« 1 É + 3 × 12 »). Le web
- * passe « W », son abréviation de l'échauffement.
+ * varient (« 3 × 10–12 · 8–10,5 kg »), les échauffements devant (« 1 É + 3 × 12 »).
  */
-export function resumeSeries(
-  series: readonly SerieChiffree[],
-  systeme: UnitSystem,
-  echauffement: string = ABREGE_TYPE_SERIE.ECHAUFFEMENT,
-): string {
+export function resumeSeries(series: readonly SerieChiffree[], systeme: UnitSystem): string {
+  const echauffement = ABREGE_TYPE_SERIE.ECHAUFFEMENT;
   const echauffements = series.filter((s) => s.type === "ECHAUFFEMENT").length;
   const travail = series.filter((s) => s.type !== "ECHAUFFEMENT");
   if (travail.length === 0) {

@@ -1,4 +1,4 @@
-import type { TypeSerie } from "@better-lift/shared";
+import { ABREGE_TYPE_SERIE, type TypeSerie } from "@better-lift/shared";
 
 /**
  * L'affichage des séries, commun aux Routines et à l'Historique : l'étiquette de chaque série et
@@ -15,11 +15,21 @@ export const SET_TYPES: readonly {
   short: string;
   tone: string;
 }[] = [
-  { value: "ECHAUFFEMENT", label: "Échauffement", short: "W", tone: "text-amber-500" },
+  {
+    value: "ECHAUFFEMENT",
+    label: "Échauffement",
+    short: ABREGE_TYPE_SERIE.ECHAUFFEMENT,
+    tone: "text-amber-500",
+  },
   { value: "NORMALE", label: "Normale", short: "", tone: "text-foreground" },
   // Rose plutôt que rouge : le rouge appartient au danger.
-  { value: "ECHEC", label: "Échec", short: "F", tone: "text-rose-600" },
-  { value: "DEGRESSIVE", label: "Dégressive", short: "D", tone: "text-sky-500" },
+  { value: "ECHEC", label: "Échec", short: ABREGE_TYPE_SERIE.ECHEC, tone: "text-rose-600" },
+  {
+    value: "DEGRESSIVE",
+    label: "Dégressive",
+    short: ABREGE_TYPE_SERIE.DEGRESSIVE,
+    tone: "text-sky-500",
+  },
 ];
 
 /** La couleur de l'étiquette d'une série. */

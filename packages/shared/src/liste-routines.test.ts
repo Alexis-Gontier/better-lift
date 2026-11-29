@@ -112,7 +112,6 @@ describe("resumeSeries", () => {
   it("met les échauffements devant, avec l'abréviation demandée", () => {
     const series = [e(10, 40), n(8, 80), n(8, 80), n(8, 80)];
     expect(resumeSeries(series, "metric")).toBe("1 É + 3 × 8 · 80 kg");
-    expect(resumeSeries(series, "metric", "W")).toBe("1 W + 3 × 8 · 80 kg");
   });
 
   it("résume ce qui est noté, sans cible inventée", () => {

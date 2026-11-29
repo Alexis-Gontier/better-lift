@@ -92,7 +92,7 @@ describe("étiquettes et supersets", () => {
         serie("DEGRESSIVE"),
         serie("ECHEC"),
       ]),
-    ).toEqual(["W", "1", "2", "D", "F"]);
+    ).toEqual(["É", "1", "2", "D", "Éc"]);
   });
 
   it("donne la lettre du superset, A puis B dans l'ordre", () => {
@@ -146,7 +146,7 @@ describe("résumé d'un exercice replié", () => {
   });
 
   it("met les échauffements devant et tolère ce qui n'est pas noté", () => {
-    expect(setsSummary([serie("ECHAUFFEMENT", "15"), serie("NORMALE", "12")])).toBe("1 W + 1 × 12");
+    expect(setsSummary([serie("ECHAUFFEMENT", "15"), serie("NORMALE", "12")])).toBe("1 É + 1 × 12");
     expect(setsSummary([serie("NORMALE"), serie("NORMALE")])).toBe("2 séries");
   });
 });
