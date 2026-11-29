@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ListDetailPage } from "@/components/list-detail";
-import { routinesQuery } from "@/features/routines/queries";
 import { RoutineList } from "@/features/routines/routine-list";
 import { RoutinesFooter } from "@/features/routines/routines-footer";
+import { routinesQuery } from "@/lib/routines";
 
 export const Route = createFileRoute("/_app/routines")({
   staticData: { crumb: "Routines" },

@@ -17,6 +17,3 @@ export const NAV_GROUPS: { titre: string; items: NavItem[] }[] = [
     items: [{ title: "Exercices", to: "/exercises", icon: Dumbbell }],
   },
 ];
-
-/** Toutes les pages de la barre, à plat : la palette de recherche les propose. */
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);

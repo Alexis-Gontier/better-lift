@@ -38,12 +38,12 @@ import {
 import { useUnsavedGuard } from "@/components/unsaved-guard";
 import { ErreurApi } from "@/lib/api";
 import { SYSTEME } from "@/lib/locale";
+import { routinesQuery } from "@/lib/routines";
 import { nomBrouillon } from "./ecran";
 import { type InfoExercice, useInfosExercices } from "./infos";
 import {
   precedentesQuery,
   routineQuery,
-  routinesQuery,
   seancesRoutineQuery,
   useCreerRoutine,
   useEnregistrerRoutine,

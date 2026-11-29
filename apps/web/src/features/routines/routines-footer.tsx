@@ -4,8 +4,9 @@ import { FolderPlus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useEtat } from "@/components/states/use-etat";
 import { Button } from "@/components/ui/button";
+import { routinesQuery } from "@/lib/routines";
 import { dossierRenomme } from "./ecran";
-import { routinesQuery, useCreerDossier } from "./queries";
+import { useCreerDossier } from "./queries";
 import { nomLibre } from "./stats";
 
 /**

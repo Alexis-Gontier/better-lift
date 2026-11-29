@@ -12,7 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { routinesQuery } from "./queries";
+import { routinesQuery } from "@/lib/routines";
 
 /**
  * `/routines` sans routine ouverte : un état vide franc, qui dit quoi faire et porte la
