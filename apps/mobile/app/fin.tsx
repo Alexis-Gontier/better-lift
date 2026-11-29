@@ -2,15 +2,17 @@ import {
   bilanSeance,
   decalerDeJours,
   formaterCharge,
-  formatJour,
+  formatHeure,
+  formatJourSemaine,
   joursEcoules,
   majRoutine,
   secondesEcoulees,
 } from "@better-lift/shared";
-import { onlineManager, useQuery } from "@tanstack/react-query";
+import { onlineManager, useQueries, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import {
   ChevronDown,
+  ChevronLeft,
   ChevronUp,
   CircleDashed,
   CloudOff,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
+import { CarteMuscles } from "@/components/routine/carte-muscles";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { FeuilleBasse } from "@/components/ui/feuille-basse";
@@ -28,17 +31,18 @@ import { Roue } from "@/components/ui/roue";
 import { Text } from "@/components/ui/text";
 import { useConfirmer, useInformer } from "@/lib/confirmation";
 import { FUSEAU } from "@/lib/fuseau";
-import { optionsRoutine, useMettreAJourRoutine } from "@/lib/requetes";
+import { optionsExercice, optionsRoutine, useMettreAJourRoutine } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
-import { formaterDuree } from "@/lib/temps";
+import { libelleDuree } from "@/lib/temps";
 import { SYSTEME_UNITES } from "@/lib/unites";
-import { cn } from "@/lib/utils";
 import { vibrer } from "@/lib/vibrations";
 
 // Une durée corrigée reste plausible : jusqu'à 10 h.
 const HEURES_MAX = 10;
 // La date se choisit dans les deux derniers mois.
 const JOURS_MAX = 60;
+
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const HEURES = Array.from({ length: HEURES_MAX + 1 }, (_, h) => `${h} h`);
 const MINUTES = Array.from({ length: 60 }, (_, m) => `${String(m).padStart(2, "0")} min`);
@@ -56,8 +60,9 @@ function libelleJour(ilYa: number, maintenant: Date): string {
 }
 
 /**
- * La fin de séance : trois chiffres, une note, puis
- * enregistrer, reprendre ou abandonner. La date et la durée se corrigent d'un
+ * La fin de séance, comme l'enregistrement d'une activité Strava : la page de la séance
+ * passée telle qu'elle sera, à relire avant d'enregistrer. Reprendre est en haut, abandonner
+ * en bas, à l'écart. La date et la durée se corrigent d'un
  * appui, sur des roues : une séance saisie le lendemain, ou terminée bien après
  * la dernière série, garde son vrai jour et ne compte pas l'attente. Une
  * séance sans série validée ne s'enregistre pas, elle se reprend. Une séance
@@ -82,6 +87,17 @@ export default function Fin() {
   const majRoutineSeance = useMettreAJourRoutine();
   const informer = useInformer();
   const [mettreAJour, setMettreAJour] = useState(false);
+  // Les muscles des exercices faits viennent de leur fiche, gardée hors ligne : la séance
+  // n'en porte pas (comme l'en-tête de la séance).
+  const slugsFaits = [
+    ...new Set(
+      (seance?.exercices ?? []).filter((e) => e.series.some((x) => x.faite)).map((e) => e.slug),
+    ),
+  ];
+  const fiches = useQueries({ queries: slugsFaits.map((slug) => optionsExercice(slug)) });
+  const faits = fiches.flatMap((f) =>
+    f.data ? [{ musclePrincipal: f.data.cible, musclesSecondaires: f.data.secondaires }] : [],
+  );
   if (!seance) return null;
 
   const { seriesFaites, volumeKg } = bilanSeance(seance);
@@ -102,10 +118,25 @@ export default function Fin() {
       },
     });
 
+  const entete = (
+    <View className="h-14 flex-row items-center px-2">
+      <Button
+        variant="ghost"
+        className="h-12 flex-row gap-1 rounded-full px-2 active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+        onPress={reprendre}
+        accessibilityLabel="Reprendre la séance"
+      >
+        <Icon as={ChevronLeft} className="size-6 text-foreground" />
+        <Text className="font-semibold text-base">Reprendre</Text>
+      </Button>
+    </View>
+  );
+
   if (seriesFaites === 0) {
     return (
-      <Ecran className="flex-1 bg-background p-4">
-        <View className="flex-1 justify-center gap-2">
+      <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+        {entete}
+        <View className="flex-1 justify-center gap-2 px-4">
           <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
             Pas encore de série.
           </Text>
@@ -113,10 +144,7 @@ export default function Fin() {
             Valide au moins une série pour enregistrer.
           </Text>
         </View>
-        <View className="flex-row gap-2">
-          <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={reprendre}>
-            <Text className="font-semibold">Reprendre</Text>
-          </Button>
+        <View className="px-4 pb-4">
           <Abandonner onPress={abandon} />
         </View>
       </Ecran>
@@ -126,6 +154,7 @@ export default function Fin() {
   // Ce qui reste à valider : terminer ne doit pas se faire par mégarde au milieu
   // d'une séance, comme Hevy qui le signale avant d'enregistrer.
   const toutes = seance.exercices.flatMap((e) => e.series);
+  const reps = toutes.reduce((n, x) => n + (x.faite ? (x.reps ?? 0) : 0), 0);
   const nonValidees = toutes.filter((x) => !x.faite).length;
   // D5 : l'échauffement ne compte pas dans le volume. L'écran le dit, sans quoi
   // « 1 série · 0 kg » ressemble à une erreur.
@@ -153,49 +182,65 @@ export default function Fin() {
   };
 
   return (
-    <Ecran className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="gap-6 px-4 pt-6 pb-4">
+    <Ecran className="flex-1 bg-background" edges={["top", "bottom"]}>
+      {entete}
+      <ScrollView contentContainerClassName="gap-8 px-4 pb-4">
+        {/* La séance telle qu'elle sera lue : les muscles en tête, comme la carte d'une course. */}
+        {faits.length > 0 ? <CarteMuscles exercices={faits} nu /> : null}
+
         <View className="gap-1">
-          {/* Rien n'est encore enregistré : l'écran relit avant d'enregistrer. */}
+          {/* Le jour se corrige d'un appui : une séance saisie le lendemain garde son vrai jour. */}
+          <Pressable
+            onPress={() => setFeuille("date")}
+            accessibilityRole="button"
+            accessibilityLabel={`Date : ${formatJourSemaine(debut, FUSEAU, true)}, modifier`}
+            className="min-h-12 flex-row items-center gap-2 self-start active:opacity-60"
+          >
+            <Text className="text-muted-foreground text-sm">
+              {majuscule(formatJourSemaine(debut, FUSEAU, true))} à {formatHeure(debut, FUSEAU)}
+            </Text>
+            <Icon as={Pencil} className="size-4 text-muted-foreground" />
+          </Pressable>
           <Text className="font-bold text-3xl tracking-tight" accessibilityRole="header">
-            Fin de séance
+            {seance.nom}
           </Text>
-          <Text className="text-base text-muted-foreground">{seance.nom}</Text>
         </View>
 
-        {/* Ce qui se corrige est en tuile, d'un appui ; le reste se lit, sans cadre. */}
         <View className="gap-4">
-          <View className="flex-row gap-3">
-            <Corrigeable
-              libelle="Date"
-              valeur={formatJour(debut, FUSEAU)}
-              onPress={() => setFeuille("date")}
-              className="flex-[1.6]"
-            />
-            <Corrigeable
-              libelle="Durée"
-              valeur={formaterDuree(duree)}
+          <View className="flex-row flex-wrap gap-y-5">
+            {/* La durée se corrige : une séance terminée bien après la dernière série. */}
+            <Pressable
               onPress={() => setFeuille("duree")}
-              className="flex-1"
-            />
-          </View>
-          <View className="flex-row px-1">
-            <Chiffre libelle="Séries" valeur={String(seriesFaites)} />
+              accessibilityRole="button"
+              accessibilityLabel={`Durée ${libelleDuree(duree)}, modifier`}
+              className="w-1/2 items-center gap-0.5 active:opacity-60"
+            >
+              <View className="flex-row items-center gap-1">
+                <Text className="text-muted-foreground text-sm">Durée</Text>
+                <Icon as={Pencil} className="size-3.5 text-muted-foreground" />
+              </View>
+              <Text className="font-bold text-2xl tabular-nums" numberOfLines={1}>
+                {libelleDuree(duree)}
+              </Text>
+            </Pressable>
             <Chiffre libelle="Volume" valeur={formaterCharge(volumeKg, SYSTEME_UNITES)} />
+            <Chiffre libelle="Séries" valeur={String(seriesFaites)} />
+            <Chiffre libelle="Répétitions" valeur={String(reps)} />
           </View>
+          {echauffementFait ? (
+            <Text className="text-center text-muted-foreground text-sm">
+              L'échauffement ne compte pas dans le volume.
+            </Text>
+          ) : null}
         </View>
-        {echauffementFait ? (
-          <Text className="text-muted-foreground text-sm">
-            L'échauffement ne compte pas dans le volume.
-          </Text>
-        ) : null}
 
         <Input
           value={seance.note ?? ""}
           onChangeText={(note) => modifier({ ...seance, note })}
-          placeholder="Ajouter une note sur la séance…"
-          className="h-auto min-h-18 rounded-xl py-2"
+          placeholder="Comment s'est passée la séance ?"
+          className="h-auto min-h-24 rounded-xl py-3"
           multiline
+          textAlignVertical="top"
           maxLength={1000}
           accessibilityLabel="Note de la séance"
         />
@@ -210,7 +255,7 @@ export default function Fin() {
         ) : null}
       </ScrollView>
 
-      <View className="gap-3 px-4 pt-2 pb-4">
+      <View className="gap-2 px-4 pt-2 pb-2">
         {nonValidees > 0 ? (
           <Encart icone={CircleDashed} role="alert">
             {nonValidees === 1
@@ -233,12 +278,7 @@ export default function Fin() {
             {enregistrement ? "Enregistrement…" : "Enregistrer la séance"}
           </Text>
         </Button>
-        <View className="flex-row gap-2">
-          <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={reprendre}>
-            <Text className="font-semibold">Reprendre</Text>
-          </Button>
-          <Abandonner onPress={abandon} />
-        </View>
+        <Abandonner onPress={abandon} />
       </View>
 
       {/* Montées à l'ouverture : leurs roues partent de la valeur du moment. */}
@@ -322,36 +362,6 @@ function MajRoutine({
   );
 }
 
-/** Une case qui se corrige d'un appui : son libellé porte un crayon. */
-function Corrigeable({
-  libelle,
-  valeur,
-  onPress,
-  className,
-}: {
-  libelle: string;
-  valeur: string;
-  onPress: () => void;
-  className: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${libelle} ${valeur}, modifier`}
-      className={cn("gap-1 rounded-2xl bg-card px-4 py-3 active:opacity-60", className)}
-    >
-      <View className="flex-row items-center gap-1">
-        <Text className="flex-1 text-muted-foreground text-sm">{libelle}</Text>
-        <Icon as={Pencil} className="size-4 text-muted-foreground" />
-      </View>
-      <Text className="font-bold text-lg tabular-nums" numberOfLines={1}>
-        {valeur}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** Heures et minutes sur deux roues ; 0 h 00 ne se valide pas. */
 function FeuilleDuree({
   duree,
@@ -430,20 +440,28 @@ function FeuilleDate({
   );
 }
 
-/** Le danger dans le texte, la confirmation derrière. */
+/** Le danger dans le texte, à l'écart sous l'action principale ; la confirmation derrière. */
 function Abandonner({ onPress }: { onPress: () => void }) {
   return (
-    <Button variant="secondary" className="h-12 flex-1 rounded-full" onPress={onPress}>
-      <Text className="font-semibold text-destructive">Abandonner</Text>
+    <Button
+      variant="ghost"
+      className="h-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
+      onPress={onPress}
+    >
+      <Text className="font-semibold text-destructive">Abandonner la séance</Text>
     </Button>
   );
 }
 
 function Chiffre({ libelle, valeur }: { libelle: string; valeur: string }) {
   return (
-    <View className="flex-1 gap-0.5">
-      <Text className="text-muted-foreground text-sm">{libelle}</Text>
-      <Text className="font-bold text-xl tabular-nums">{valeur}</Text>
+    <View className="w-1/2 items-center gap-0.5">
+      <Text className="text-muted-foreground text-sm" numberOfLines={1}>
+        {libelle}
+      </Text>
+      <Text className="font-bold text-2xl tabular-nums" numberOfLines={1}>
+        {valeur}
+      </Text>
     </View>
   );
 }

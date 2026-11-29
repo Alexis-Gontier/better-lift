@@ -23,7 +23,6 @@ export {
   cleJour,
   decalerDeJours,
   formatHeure,
-  formatJour,
   formatJourCourt,
   formatJourSemaine,
   formatMois,
