@@ -70,7 +70,8 @@ export function useSupprimerSeance() {
       // Pas d'invalidation du détail : elle referait un GET de la séance partie, soit un 404.
       client.removeQueries({ queryKey: seancesKeys.detail(id) });
     },
-    // L'Accueil dérive aussi des séances : clé littérale, une feature n'en importe pas une autre.
-    apres: [["routines"], exercicesKeys.all, ["tableau-de-bord"]],
+    // Les routines (« la dernière fois ») dérivent aussi des séances : clé littérale, une
+    // feature n'en importe pas une autre.
+    apres: [["routines"], exercicesKeys.all],
   });
 }

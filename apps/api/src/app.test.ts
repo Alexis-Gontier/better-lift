@@ -43,9 +43,8 @@ describe("les réponses d'erreur de l'app composée", () => {
     expect(await res.json()).toEqual({ erreur: "Ressource introuvable." });
   });
 
-  it("monte /tableau-de-bord derrière la session", async () => {
-    const res = await app.request("/tableau-de-bord?depuis=2026-08-23T00:00:00.000Z");
-    expect(res.status).toBe(401);
+  it("ne sert plus /tableau-de-bord", async () => {
+    expect((await app.request("/tableau-de-bord")).status).toBe(404);
   });
 
   it("ne sert plus /stats ni /stats/bilan", async () => {
