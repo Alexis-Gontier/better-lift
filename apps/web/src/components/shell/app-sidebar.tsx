@@ -1,5 +1,4 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Settings } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Logo } from "@/components/logo";
 import {
@@ -28,7 +27,7 @@ const LIEN =
 
 /**
  * La barre, en variante « inset » : le contenu est posé à côté, dans une carte arrondie. En tête
- * la marque, puis les pages en groupes titrés ; en pied les Paramètres et le compte. Repliée, il
+ * la marque, puis les pages en groupes titrés ; en pied le compte. Repliée, il
  * ne reste que les icônes.
  */
 export function AppSidebar() {
@@ -74,22 +73,8 @@ export function AppSidebar() {
           </SidebarGroup>
         ))}
       </SidebarContent>
+      {/* Le compte seul : son menu mène aux Paramètres. */}
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              tooltip="Paramètres"
-              isActive={isActive("/settings", pathname)}
-              className={LIEN}
-            >
-              <Link to="/settings">
-                <Settings />
-                <span>Paramètres</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
