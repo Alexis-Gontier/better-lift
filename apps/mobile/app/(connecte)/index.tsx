@@ -1,11 +1,11 @@
 import { parDossier, type RoutineResume } from "@better-lift/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { ArrowDownUp, LayoutGrid, List, Play, Plus, Settings } from "lucide-react-native";
-import { useState } from "react";
+import { ArrowDownUp, History, LayoutGrid, List, Play, Plus, Settings } from "lucide-react-native";
+import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, View } from "react-native";
 import { DossierRoutines } from "@/components/accueil/dossier-routines";
-import { LigneRoutine, TuileRoutine } from "@/components/accueil/ligne-routine";
+import { CarteRecente, LigneRoutine, TuileRoutine } from "@/components/accueil/ligne-routine";
 import { Button } from "@/components/ui/button";
 import { Ecran } from "@/components/ui/ecran";
 import { Chargement, Erreur, Vide } from "@/components/ui/etats";
@@ -24,13 +24,20 @@ import {
 import { useTirerPourRafraichir } from "@/lib/rafraichir";
 import { optionsRoutines } from "@/lib/requetes";
 
+/** Combien de routines récentes en haut de page : deux rangées de deux, comme Spotify. */
+const NB_RECENTES = 4;
+
+const boutonIcone =
+  "size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent";
+
 /**
- * L'onglet Routines : la séance vide, puis les routines rangées par dossier.
- * Comme la bibliothèque de Spotify, le tri se règle à gauche, le format (liste
- * ou grille de trois) à droite. Une routine s'ouvre d'un appui et se lance depuis
- * sa page. La séance en cours s'affiche au-dessus de la barre d'onglets.
+ * L'accueil, seule page de l'application : les routines faites en dernier en cartes
+ * basses, la séance vide, puis toutes les routines rangées par dossier. Comme la
+ * bibliothèque de Spotify, le tri se règle à gauche, le format (liste ou grille de trois)
+ * à droite. L'historique et les réglages s'ouvrent de l'en-tête. Une routine s'ouvre d'un
+ * appui et se lance depuis sa page.
  */
-export default function Routines() {
+export default function Accueil() {
   const router = useRouter();
   const { vide } = useDemarrer();
   const [{ format, tri }, regler] = useAffichageRoutines();
@@ -41,60 +48,78 @@ export default function Routines() {
       <TitreOnglet
         titre="Routines"
         actions={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
-            onPress={() => router.push("/reglages")}
-            accessibilityLabel="Réglages"
-          >
-            <Icon as={Settings} className="size-6 text-foreground" />
-          </Button>
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={boutonIcone}
+              onPress={() => router.push("/historique")}
+              accessibilityLabel="Historique"
+            >
+              <Icon as={History} className="size-6 text-foreground" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={boutonIcone}
+              onPress={() => router.push("/reglages")}
+              accessibilityLabel="Réglages"
+            >
+              <Icon as={Settings} className="size-6 text-foreground" />
+            </Button>
+          </>
         }
       />
-      <View className="flex-row gap-3 px-4 pb-1">
-        <Button
-          variant="secondary"
-          className="h-12 flex-1 rounded-full"
-          onPress={() => router.push("/routine/editer")}
-        >
-          <Icon as={Plus} className="size-5 text-foreground" />
-          <Text className="font-semibold text-base" numberOfLines={1}>
-            Nouvelle routine
-          </Text>
-        </Button>
-        <Button
-          variant="secondary"
-          className="h-12 flex-1 rounded-full"
-          onPress={() => void vide()}
-        >
-          <Icon as={Play} className="size-5 text-foreground" />
-          <Text className="font-semibold text-base" numberOfLines={1}>
-            Séance vide
-          </Text>
-        </Button>
-      </View>
-      <View className="flex-row items-center justify-between pr-2 pl-2">
-        <Pressable
-          onPress={() => setChoixTri(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`Trier : ${LIBELLES_TRI[tri]}`}
-          className="min-h-12 flex-row items-center gap-2 rounded-full px-2 active:opacity-60"
-        >
-          <Icon as={ArrowDownUp} className="size-4 text-foreground" />
-          <Text className="font-semibold text-sm">{LIBELLES_TRI[tri]}</Text>
-        </Pressable>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-12 rounded-full active:bg-transparent active:opacity-60 dark:active:bg-transparent"
-          onPress={() => regler({ format: grille ? "liste" : "grille" })}
-          accessibilityLabel={grille ? "Afficher en liste" : "Afficher en grille"}
-        >
-          <Icon as={grille ? List : LayoutGrid} className="size-5 text-foreground" />
-        </Button>
-      </View>
-      <ListeRoutines format={format} tri={tri} />
+      <ListeRoutines
+        format={format}
+        tri={tri}
+        actions={
+          <View className="flex-row gap-3">
+            <Button
+              variant="secondary"
+              className="h-12 flex-1 rounded-full"
+              onPress={() => router.push("/routine/editer")}
+            >
+              <Icon as={Plus} className="size-5 text-foreground" />
+              <Text className="font-semibold text-base" numberOfLines={1}>
+                Nouvelle routine
+              </Text>
+            </Button>
+            <Button
+              variant="secondary"
+              className="h-12 flex-1 rounded-full"
+              onPress={() => void vide()}
+            >
+              <Icon as={Play} className="size-5 text-foreground" />
+              <Text className="font-semibold text-base" numberOfLines={1}>
+                Séance vide
+              </Text>
+            </Button>
+          </View>
+        }
+        reglages={
+          <View className="-mx-2 flex-row items-center justify-between">
+            <Pressable
+              onPress={() => setChoixTri(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Trier : ${LIBELLES_TRI[tri]}`}
+              className="min-h-12 flex-row items-center gap-2 rounded-full px-2 active:opacity-60"
+            >
+              <Icon as={ArrowDownUp} className="size-4 text-foreground" />
+              <Text className="font-semibold text-sm">{LIBELLES_TRI[tri]}</Text>
+            </Pressable>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={boutonIcone}
+              onPress={() => regler({ format: grille ? "liste" : "grille" })}
+              accessibilityLabel={grille ? "Afficher en liste" : "Afficher en grille"}
+            >
+              <Icon as={grille ? List : LayoutGrid} className="size-5 text-foreground" />
+            </Button>
+          </View>
+        }
+      />
       <Feuille
         visible={choixTri}
         titre="Trier par"
@@ -109,28 +134,73 @@ export default function Routines() {
   );
 }
 
-function ListeRoutines({ format, tri }: { format: FormatRoutines; tri: TriRoutines }) {
+/** Les dernières routines faites, la plus récente en tête ; aucune faite, rien. */
+function Recentes({
+  routines,
+  onOuvrir,
+}: {
+  routines: RoutineResume[];
+  onOuvrir: (r: RoutineResume) => void;
+}) {
+  const recentes = trierRoutines(routines, "recentes")
+    .filter((r) => r.derniereSeance)
+    .slice(0, NB_RECENTES);
+  if (recentes.length === 0) return null;
+  return (
+    <View className="-m-1 flex-row flex-wrap">
+      {recentes.map((r) => (
+        <View key={r.id} className="w-1/2 p-1">
+          <CarteRecente routine={r} onOuvrir={() => onOuvrir(r)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function ListeRoutines({
+  format,
+  tri,
+  actions,
+  reglages,
+}: {
+  format: FormatRoutines;
+  tri: TriRoutines;
+  /** Nouvelle routine, séance vide : toujours là, même sans routine ni réseau. */
+  actions: ReactNode;
+  /** Le tri et le format, qui n'ont de sens qu'avec des routines. */
+  reglages: ReactNode;
+}) {
   const router = useRouter();
   const requete = useQuery(optionsRoutines());
   // Les dossiers repliés, le temps que l'app reste ouverte : tout s'ouvre déplié.
   const [replies, setReplies] = useState<ReadonlySet<string>>(() => new Set());
   const tirer = useTirerPourRafraichir(() => requete.refetch());
 
+  const seul = (etat: ReactNode) => (
+    <View className="flex-1">
+      <View className="px-4 pb-1">{actions}</View>
+      {etat}
+    </View>
+  );
   if (requete.isPending && requete.fetchStatus === "paused") {
-    return <Vide titre="Hors ligne" message="Les routines apparaîtront au retour du réseau." />;
+    return seul(
+      <Vide titre="Hors ligne" message="Les routines apparaîtront au retour du réseau." />,
+    );
   }
-  if (requete.isPending) return <Chargement forme="routines" />;
+  if (requete.isPending) return seul(<Chargement forme="routines" />);
   if (requete.isError && !requete.data) {
-    return (
+    return seul(
       <Erreur
         message="Les routines n'ont pas pu se charger."
         onReessayer={() => requete.refetch()}
-      />
+      />,
     );
   }
   const { routines, dossiers } = requete.data;
   if (routines.length === 0) {
-    return <Vide titre="Pas encore de routine." message="Crée-la avec « Nouvelle routine »." />;
+    return seul(
+      <Vide titre="Pas encore de routine." message="Crée-la avec « Nouvelle routine »." />,
+    );
   }
 
   // Le tri s'applique dans chaque dossier.
@@ -170,6 +240,14 @@ function ListeRoutines({ format, tri }: { format: FormatRoutines; tri: TriRoutin
       keyExtractor={(g) => g.dossier?.id ?? "-"}
       refreshing={tirer.refreshing}
       onRefresh={tirer.onRefresh}
+      // Toute la page défile d'un bloc : les récentes et les actions partent avec la liste.
+      ListHeaderComponent={
+        <View className="gap-4 pt-1">
+          <Recentes routines={routines} onOuvrir={ouvrir} />
+          {actions}
+          {reglages}
+        </View>
+      }
       renderItem={({ item }) => {
         if (sansDossiers) return cartes(item.routines);
         const cle = item.dossier?.id ?? "-";

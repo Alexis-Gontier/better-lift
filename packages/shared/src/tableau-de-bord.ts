@@ -1,15 +1,12 @@
 import { z } from "zod";
-import { cleJour } from "./calendar.js";
 import type { TypeRecord } from "./records.js";
 
 /**
- * Les faits des séances pour l'onglet Progrès du mobile. L'API rend les FAITS de chaque séance
- * depuis une date ; ce module les agrège dans le fuseau de l'appelant — le samedi 21 h à Paris
- * est déjà dimanche en UTC. Tout se dérive à la lecture.
+ * Le contrat de `GET /tableau-de-bord` : les FAITS de chaque séance depuis une date. Plus aucun
+ * écran ne le lit ; la route reste le temps que les téléphones quittent la version à onglet
+ * Progrès.
  */
 
-const PERIODES = ["4s", "3m", "1a"] as const;
-export type Periode = (typeof PERIODES)[number];
 export const requeteTableauDeBord = z.object({ depuis: z.iso.datetime() });
 
 /** Une série qui a battu au moins un record, à ce moment-là. */
@@ -43,101 +40,3 @@ export type TableauDeBord = {
   total: number;
   objectifHebdo: number | null;
 };
-
-export type Bornes = {
-  unite: "semaine" | "mois";
-  /** Le premier jour civil de chaque intervalle, du plus ancien à celui en cours. */
-  intervalles: string[];
-  /** Le premier jour de la période. */
-  debut: string;
-  /** Le premier jour de la période précédente, de même longueur. */
-  precedente: string;
-};
-
-const JOUR_MS = 86_400_000;
-const enMs = (jour: string) => Date.parse(`${jour}T00:00:00.000Z`);
-const enJour = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const moisDecale = (jour: string, n: number) => {
-  const d = new Date(enMs(jour));
-  return enJour(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
-};
-
-/** Les intervalles de la période, découpés dans le fuseau. */
-export function bornesPeriode(periode: Periode, maintenant: Date, fuseau: string): Bornes {
-  const aujourdhui = cleJour(maintenant.toISOString(), fuseau);
-  if (periode === "1a") {
-    const mois = `${aujourdhui.slice(0, 7)}-01`;
-    const intervalles = Array.from({ length: 12 }, (_, i) => moisDecale(mois, i - 11));
-    const debut = intervalles[0] ?? mois;
-    return { unite: "mois", intervalles, debut, precedente: moisDecale(debut, -12) };
-  }
-  const n = periode === "4s" ? 4 : 13;
-  // getUTCDay : 0 = dimanche. On veut 0 = lundi.
-  const rang = (new Date(enMs(aujourdhui)).getUTCDay() + 6) % 7;
-  const lundi = enMs(aujourdhui) - rang * JOUR_MS;
-  const intervalles = Array.from({ length: n }, (_, i) =>
-    enJour(lundi - (n - 1 - i) * 7 * JOUR_MS),
-  );
-  const debut = intervalles[0] ?? enJour(lundi);
-  return {
-    unite: "semaine",
-    intervalles,
-    debut,
-    precedente: enJour(enMs(debut) - n * 7 * JOUR_MS),
-  };
-}
-
-/**
- * L'instant à demander à l'API : un jour avant la période précédente, à minuit UTC. La marge
- * couvre tout décalage de fuseau ; ce qui la tombe est écarté à l'agrégation.
- */
-export const depuisPour = (b: Bornes) => new Date(enMs(b.precedente) - JOUR_MS).toISOString();
-
-const jour = (s: FaitSeance, fuseau: string) => cleJour(s.debut, fuseau);
-/** Séances, volume et durée par intervalle, chacun présent même vide. */
-export function tendance(seances: readonly FaitSeance[], b: Bornes, fuseau: string) {
-  const points = b.intervalles.map((debut) => ({ debut, seances: 0, volumeKg: 0, dureeSec: 0 }));
-  for (const s of seances) {
-    const j = jour(s, fuseau);
-    if (j < b.debut) continue;
-    // Le dernier intervalle commencé au plus tard ce jour-là.
-    let i = -1;
-    b.intervalles.forEach((d, k) => {
-      if (d <= j) i = k;
-    });
-    const point = points[i];
-    if (!point) continue;
-    point.seances++;
-    point.volumeKg = Math.round(point.volumeKg + s.volumeKg);
-    point.dureeSec += Math.max(0, Math.round((Date.parse(s.fin) - Date.parse(s.debut)) / 1000));
-  }
-  return points;
-}
-
-/** Un jour du calendrier et les séances commencées ce jour-là, dans le fuseau. */
-export type JourCalendrier = { jour: string; seances: string[] };
-
-/**
- * Le mois (« 2026-10 ») en semaines du lundi, comme un calendrier mural : `null` pour les
- * cases d'avant le 1er et d'après le dernier jour. Chaque jour porte les `id` de ses séances,
- * dans l'ordre reçu.
- */
-export function calendrierMois(
-  seances: readonly FaitSeance[],
-  mois: string,
-  fuseau: string,
-): (JourCalendrier | null)[][] {
-  const premier = `${mois}-01`;
-  const nbJours = Math.round((enMs(moisDecale(premier, 1)) - enMs(premier)) / JOUR_MS);
-  const decalage = (new Date(enMs(premier)).getUTCDay() + 6) % 7;
-  const cases: (JourCalendrier | null)[] = Array.from({ length: decalage }, () => null);
-  const parJour = new Map<string, JourCalendrier>();
-  for (let i = 0; i < nbJours; i++) {
-    const j = { jour: enJour(enMs(premier) + i * JOUR_MS), seances: [] as string[] };
-    parJour.set(j.jour, j);
-    cases.push(j);
-  }
-  for (const s of seances) parJour.get(jour(s, fuseau))?.seances.push(s.id);
-  while (cases.length % 7) cases.push(null);
-  return Array.from({ length: cases.length / 7 }, (_, i) => cases.slice(i * 7, i * 7 + 7));
-}

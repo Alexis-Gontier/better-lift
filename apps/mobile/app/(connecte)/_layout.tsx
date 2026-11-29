@@ -1,18 +1,19 @@
-import { Redirect, Tabs, useNavigation, useRouter } from "expo-router";
+import { Redirect, Slot, useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { BarreOnglets } from "@/components/barre-onglets";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BandeauSeance } from "@/components/bandeau-seance";
 import { PreparerHorsLigne } from "@/components/preparer-hors-ligne";
 import { authClient } from "@/lib/auth-client";
 import { useSeance } from "@/lib/seance";
 
-// Une fois par démarrage de l'application, pas à chaque retour sur les onglets :
+// Une fois par démarrage de l'application, pas à chaque retour sur l'accueil :
 // replier la séance pour aller aux routines doit y rester.
 let repriseFaite = false;
 
 /**
  * L'application rouverte pendant une séance revient sur la séance, pas
- * sur les routines : en salle, c'est l'écran qu'on cherche. Le retour mène aux onglets.
+ * sur les routines : en salle, c'est l'écran qu'on cherche. Le retour mène à l'accueil.
  *
  * Sans flash des onglets : la séance s'ouvre sans animation, et un fond
  * uni couvre les onglets jusqu'à ce qu'on y revienne — le disque se lit après
@@ -56,15 +57,16 @@ function RepriseAuDemarrage() {
 }
 
 /**
- * La garde de session : les onglets exigent un compte, et un seul
- * endroit le vérifie. Deux onglets, Routines · Progrès (les réglages s'ouvrent des Routines) ; la
- * séance et ses modales vivent sur la pile racine, par-dessus la barre.
+ * La garde de session : l'accueil exige un compte, et un seul endroit le vérifie. Une seule
+ * page, les routines ; l'historique et les réglages s'ouvrent de son en-tête. La séance et ses
+ * modales vivent sur la pile racine, par-dessus ; la séance en cours se replie en bandeau en bas.
  */
 export default function Connecte() {
   const { data: session, isPending, error } = authClient.useSession();
   // Un cookie de session est-il gardé sur le téléphone ? `null` tant que le
   // stockage sécurisé n'a pas répondu.
   const [cookieGarde, setCookieGarde] = useState<boolean | null>(null);
+  const { bottom } = useSafeAreaInsets();
   useEffect(() => {
     void authClient.getCookie().then((c) => setCookieGarde(Boolean(c)));
   }, []);
@@ -83,12 +85,14 @@ export default function Connecte() {
     <>
       {/* Hors ligne : remplir le cache tant qu'il y a du réseau. */}
       <PreparerHorsLigne />
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarreOnglets {...props} />}>
-        {/* L'ordre des onglets est celui de la barre. */}
-        <Tabs.Screen name="index" />
-        <Tabs.Screen name="progres" />
-      </Tabs>
-      {/* Après les onglets : son voile passe devant eux. */}
+      <View className="flex-1 bg-background">
+        <Slot />
+        {/* Le mini-lecteur de Spotify : la séance en cours, au ras du bas. */}
+        <View style={{ paddingBottom: bottom }}>
+          <BandeauSeance />
+        </View>
+      </View>
+      {/* Après l'accueil : son voile passe devant lui. */}
       <RepriseAuDemarrage />
     </>
   );

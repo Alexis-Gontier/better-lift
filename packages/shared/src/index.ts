@@ -148,13 +148,9 @@ export {
   roleRepos,
 } from "./supersets.js";
 export {
-  bornesPeriode,
-  calendrierMois,
-  depuisPour,
   type FaitSeance,
   requeteTableauDeBord,
   type TableauDeBord,
-  tendance,
 } from "./tableau-de-bord.js";
 export type { UnitSystem } from "./units.js";
 export { GROUPES, type Groupe, LIBELLE_GROUPE } from "./vocabulaire.js";
