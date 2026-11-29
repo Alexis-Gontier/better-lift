@@ -30,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Roue } from "@/components/ui/roue";
 import { Text } from "@/components/ui/text";
 import { useConfirmer, useInformer } from "@/lib/confirmation";
+import { useEstDemo } from "@/lib/demo";
 import { FUSEAU } from "@/lib/fuseau";
 import { optionsExercice, optionsRoutine, useMettreAJourRoutine } from "@/lib/requetes";
 import { useSeance } from "@/lib/seance";
@@ -86,6 +87,7 @@ export default function Fin() {
   const routine = useQuery({ ...optionsRoutine(routineId ?? ""), enabled: routineId !== null });
   const majRoutineSeance = useMettreAJourRoutine();
   const informer = useInformer();
+  const demo = useEstDemo();
   const [mettreAJour, setMettreAJour] = useState(false);
   // Les muscles des exercices faits viennent de leur fiche, gardée hors ligne : la séance
   // n'en porte pas (comme l'en-tête de la séance).
@@ -161,12 +163,21 @@ export default function Fin() {
   const echauffementFait = toutes.some((x) => x.faite && x.type === "ECHAUFFEMENT");
   const horsLigne = !onlineManager.isOnline();
   // Sans réseau, pas de proposition : la mise à jour n'a pas de file d'envoi.
-  const maj = routine.data && !horsLigne ? majRoutine(routine.data, seance, SYSTEME_UNITES) : null;
+  // La démo ne garde rien : pas de mise à jour de routine à proposer.
+  const maj =
+    routine.data && !horsLigne && !demo ? majRoutine(routine.data, seance, SYSTEME_UNITES) : null;
 
   const enregistrer = async () => {
     if (enregistrement) return;
     setEnregistrement(true);
     vibrer.valider();
+    // La démo : l'API refuserait l'envoi, la séance resterait en file pour rien.
+    if (demo) {
+      await abandonner();
+      informer("Séance terminée", "La démo n'enregistre pas la séance.");
+      router.dismissTo("/");
+      return;
+    }
     // Sur disque dans la file AVANT de quitter l'écran : l'envoi se fait
     // ensuite, et se retentera tant qu'il n'aura pas abouti.
     await terminer({ debut, fin });
