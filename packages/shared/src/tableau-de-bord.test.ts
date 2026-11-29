@@ -2,13 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   bornesPeriode,
   calendrierMois,
-  chargeMuscles,
-  chiffresCles,
   depuisPour,
   type FaitSeance,
-  recordsRecents,
   requeteTableauDeBord,
-  semaineEnCours,
   tendance,
 } from "./tableau-de-bord.js";
 
@@ -64,48 +60,6 @@ describe("depuisPour", () => {
     const b = bornesPeriode("4s", MAINTENANT, PARIS);
     expect(depuisPour(b)).toBe("2026-08-23T00:00:00.000Z");
     expect(requeteTableauDeBord.parse({ depuis: depuisPour(b) })).toBeTruthy();
-  });
-});
-
-describe("chiffresCles", () => {
-  const b = bornesPeriode("4s", MAINTENANT, PARIS);
-  it("compte la période et la précédente, en ignorant la marge", () => {
-    const c = chiffresCles(
-      [
-        seance("2026-10-14T17:00:00.000Z", {
-          records: [{ slug: "b", nom: "B", types: ["CHARGE"], reps: 5, chargeKg: 100 }],
-        }),
-        seance("2026-09-22T17:00:00.000Z"),
-        seance("2026-09-01T17:00:00.000Z", { volumeKg: 500, seriesFaites: 4 }),
-        seance("2026-08-23T17:00:00.000Z"), // la marge : hors des deux périodes
-      ],
-      b,
-      PARIS,
-    );
-    expect(c.actuelle).toEqual({ seances: 2, volumeKg: 2000, series: 20, records: 1 });
-    expect(c.precedente).toEqual({ seances: 1, volumeKg: 500, series: 4, records: 0 });
-  });
-
-  it("sans séance dans la période précédente, `precedente` est null", () => {
-    const c = chiffresCles([seance("2026-10-14T17:00:00.000Z")], b, PARIS);
-    expect(c.precedente).toBeNull();
-  });
-});
-
-describe("semaineEnCours", () => {
-  it("marque les jours entraînés du lundi au dimanche, dans le fuseau", () => {
-    const s = semaineEnCours(
-      [
-        seance("2026-10-12T17:00:00.000Z"),
-        seance("2026-10-14T21:30:00.000Z"),
-        seance("2026-10-05T17:00:00.000Z"),
-      ],
-      MAINTENANT,
-      PARIS,
-    );
-    // Mardi 14 octobre 21 h 30 UTC = mercredi 15 à 23 h 30 à Paris.
-    expect(s.jours).toEqual([true, false, true, false, false, false, false]);
-    expect(s.seances).toBe(2);
   });
 });
 
@@ -172,60 +126,5 @@ describe("calendrierMois", () => {
     expect(jours.find((j) => j.jour === "2026-10-15")?.seances).toEqual(["a", "b"]);
     expect(jours.find((j) => j.jour === "2026-10-14")?.seances).toEqual([]);
     expect(jours.flatMap((j) => j.seances)).not.toContain("c");
-  });
-});
-
-describe("chargeMuscles", () => {
-  it("compte 1 par série en principal, ½ en secondaire, sur la période", () => {
-    const b = bornesPeriode("4s", MAINTENANT, PARIS);
-    const m = chargeMuscles(
-      [
-        seance("2026-10-14T17:00:00.000Z"),
-        seance("2026-10-13T17:00:00.000Z", {
-          muscles: [
-            { principal: "Quadriceps", secondaires: ["Fessiers"], series: 4 },
-            // Le haut des pectoraux rejoint la zone principale : une seule fois, à 1.
-            { principal: "Pectoraux", secondaires: ["Haut des pectoraux"], series: 4 },
-          ],
-        }),
-        seance("2026-09-01T17:00:00.000Z", {
-          muscles: [{ principal: "Biceps", secondaires: [], series: 10 }],
-        }), // hors période
-      ],
-      b,
-      PARIS,
-    );
-    expect(m).toEqual([
-      { zone: "chest", series: 8, niveau: 4 },
-      { zone: "quadriceps", series: 4, niveau: 2 },
-      { zone: "triceps", series: 2, niveau: 1 },
-      { zone: "deltoids", series: 2, niveau: 1 },
-      { zone: "gluteal", series: 2, niveau: 1 },
-    ]);
-  });
-
-  it("rien sur la période : aucune zone", () => {
-    const b = bornesPeriode("4s", MAINTENANT, PARIS);
-    expect(chargeMuscles([seance("2026-09-01T17:00:00.000Z")], b, PARIS)).toEqual([]);
-  });
-});
-
-describe("recordsRecents", () => {
-  it("rend les n derniers records de la période, datés", () => {
-    const b = bornesPeriode("4s", MAINTENANT, PARIS);
-    const r1 = { slug: "a", nom: "A", types: ["CHARGE" as const], reps: 5, chargeKg: 100 };
-    const r2 = { slug: "b", nom: "B", types: ["REPS" as const], reps: 12, chargeKg: null };
-    const r = recordsRecents(
-      [
-        seance("2026-10-14T17:00:00.000Z", { records: [r1, r2] }),
-        seance("2026-09-01T17:00:00.000Z", { records: [r1] }), // hors période
-      ],
-      b,
-      PARIS,
-      1,
-    );
-    expect(r).toEqual([
-      { ...r1, date: "2026-10-14T17:00:00.000Z", seanceId: "2026-10-14T17:00:00.000Z" },
-    ]);
   });
 });

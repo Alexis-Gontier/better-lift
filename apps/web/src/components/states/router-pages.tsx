@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className="font-mono text-muted-foreground text-sm">404</p>
       <h1 className="font-semibold text-2xl">Page introuvable</h1>
       <Button asChild variant="outline">
-        <Link to="/">Retour à l'accueil</Link>
+        <Link to="/routines">Retour aux routines</Link>
       </Button>
     </div>
   );

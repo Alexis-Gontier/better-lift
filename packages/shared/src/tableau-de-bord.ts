@@ -1,26 +1,19 @@
 import { z } from "zod";
 import { cleJour } from "./calendar.js";
-import { type Zone, zoneDuMuscle } from "./muscles.js";
 import type { TypeRecord } from "./records.js";
 
 /**
- * Le tableau de bord de l'Accueil du web. L'API rend les FAITS de chaque séance depuis
- * une date ; ce module les agrège dans le fuseau de l'appelant — le samedi 21 h à Paris est
- * déjà dimanche en UTC. Tout se dérive à la lecture.
+ * Les faits des séances pour l'onglet Progrès du mobile. L'API rend les FAITS de chaque séance
+ * depuis une date ; ce module les agrège dans le fuseau de l'appelant — le samedi 21 h à Paris
+ * est déjà dimanche en UTC. Tout se dérive à la lecture.
  */
 
-export const PERIODES = ["4s", "3m", "1a"] as const;
+const PERIODES = ["4s", "3m", "1a"] as const;
 export type Periode = (typeof PERIODES)[number];
-export const LIBELLE_PERIODE: Record<Periode, string> = {
-  "4s": "4 sem.",
-  "3m": "3 mois",
-  "1a": "1 an",
-};
-
 export const requeteTableauDeBord = z.object({ depuis: z.iso.datetime() });
 
 /** Une série qui a battu au moins un record, à ce moment-là. */
-export type RecordSeance = {
+type RecordSeance = {
   slug: string;
   nom: string;
   types: TypeRecord[];
@@ -101,51 +94,6 @@ export function bornesPeriode(periode: Periode, maintenant: Date, fuseau: string
 export const depuisPour = (b: Bornes) => new Date(enMs(b.precedente) - JOUR_MS).toISOString();
 
 const jour = (s: FaitSeance, fuseau: string) => cleJour(s.debut, fuseau);
-const dans = (s: FaitSeance, b: Bornes, fuseau: string) => jour(s, fuseau) >= b.debut;
-const avant = (s: FaitSeance, b: Bornes, fuseau: string) => {
-  const j = jour(s, fuseau);
-  return j >= b.precedente && j < b.debut;
-};
-
-type Chiffres = { seances: number; volumeKg: number; series: number; records: number };
-export type ChiffresCles = { actuelle: Chiffres; precedente: Chiffres | null };
-
-function compter(seances: readonly FaitSeance[]): Chiffres {
-  return {
-    seances: seances.length,
-    volumeKg: Math.round(seances.reduce((v, s) => v + s.volumeKg, 0)),
-    series: seances.reduce((n, s) => n + s.seriesFaites, 0),
-    records: seances.reduce((n, s) => n + s.records.length, 0),
-  };
-}
-
-/** La période et la précédente ; sans séance dans la précédente, pas de comparaison. */
-export function chiffresCles(
-  seances: readonly FaitSeance[],
-  b: Bornes,
-  fuseau: string,
-): ChiffresCles {
-  const precedentes = seances.filter((s) => avant(s, b, fuseau));
-  return {
-    actuelle: compter(seances.filter((s) => dans(s, b, fuseau))),
-    precedente: precedentes.length > 0 ? compter(precedentes) : null,
-  };
-}
-
-/** Les sept jours de la semaine en cours, lundi d'abord, et ses séances. */
-export function semaineEnCours(seances: readonly FaitSeance[], maintenant: Date, fuseau: string) {
-  const lundi = bornesPeriode("4s", maintenant, fuseau).intervalles.at(-1) ?? "";
-  const jours = Array.from({ length: 7 }, () => false);
-  let n = 0;
-  for (const s of seances) {
-    const ecart = Math.round((enMs(jour(s, fuseau)) - enMs(lundi)) / JOUR_MS);
-    if (ecart < 0 || ecart > 6) continue;
-    jours[ecart] = true;
-    n++;
-  }
-  return { jours, seances: n };
-}
-
 /** Séances, volume et durée par intervalle, chacun présent même vide. */
 export function tendance(seances: readonly FaitSeance[], b: Bornes, fuseau: string) {
   const points = b.intervalles.map((debut) => ({ debut, seances: 0, volumeKg: 0, dureeSec: 0 }));
@@ -192,54 +140,4 @@ export function calendrierMois(
   for (const s of seances) parJour.get(jour(s, fuseau))?.seances.push(s.id);
   while (cases.length % 7) cases.push(null);
   return Array.from({ length: cases.length / 7 }, (_, i) => cases.slice(i * 7, i * 7 + 7));
-}
-
-/** Une zone de la silhouette et ses séries de la période ; `niveau` 4 = la plus travaillée. */
-export type ChargeZone = { zone: Zone; series: number; niveau: 1 | 2 | 3 | 4 };
-
-/**
- * La carte de chaleur des muscles, comme Hevy : une série compte 1 pour la zone du muscle
- * principal, ½ pour chaque zone secondaire — une zone ne compte qu'une fois par exercice, au plus
- * fort de ses rôles. Les niveaux se rapportent à la zone la plus travaillée, pour que la carte
- * reste lisible sur 4 semaines comme sur un an. La plus travaillée d'abord.
- */
-export function chargeMuscles(
-  seances: readonly FaitSeance[],
-  b: Bornes,
-  fuseau: string,
-): ChargeZone[] {
-  const total = new Map<Zone, number>();
-  for (const s of seances.filter((x) => dans(x, b, fuseau))) {
-    for (const e of s.muscles) {
-      const poids = new Map<Zone, number>();
-      for (const m of e.secondaires) {
-        const z = zoneDuMuscle(m);
-        if (z) poids.set(z, 0.5);
-      }
-      const p = zoneDuMuscle(e.principal);
-      if (p) poids.set(p, 1);
-      for (const [z, w] of poids) total.set(z, (total.get(z) ?? 0) + w * e.series);
-    }
-  }
-  const max = Math.max(...total.values());
-  return [...total]
-    .sort((x, y) => y[1] - x[1])
-    .map(([zone, series]) => ({
-      zone,
-      series,
-      niveau: Math.min(4, Math.max(1, Math.ceil((series / max) * 4))) as ChargeZone["niveau"],
-    }));
-}
-
-/** Les `n` derniers records battus sur la période, la séance la plus récente d'abord. */
-export function recordsRecents(
-  seances: readonly FaitSeance[],
-  b: Bornes,
-  fuseau: string,
-  n: number,
-) {
-  return seances
-    .filter((s) => dans(s, b, fuseau))
-    .flatMap((s) => s.records.map((r) => ({ ...r, date: s.debut, seanceId: s.id })))
-    .slice(0, n);
 }

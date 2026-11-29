@@ -1,16 +1,8 @@
-import { bornesPeriode, depuisPour } from "@better-lift/shared";
-import { createFileRoute } from "@tanstack/react-router";
-import { HomePage } from "@/features/home/home-page";
-import { periodeRetenue } from "@/features/home/periode";
-import { tableauDeBordQuery } from "@/features/home/queries";
-import { FUSEAU } from "@/lib/locale";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// Pas de tableau de bord : l'app s'ouvre sur les routines, comme le mobile.
 export const Route = createFileRoute("/_app/")({
-  staticData: { crumb: "Accueil" },
-  // Sans attendre : la page montre son squelette pendant ce temps.
-  loader: ({ context }) =>
-    void context.queryClient.prefetchQuery(
-      tableauDeBordQuery(depuisPour(bornesPeriode(periodeRetenue(), new Date(), FUSEAU))),
-    ),
-  component: HomePage,
+  beforeLoad: () => {
+    throw redirect({ to: "/routines" });
+  },
 });
