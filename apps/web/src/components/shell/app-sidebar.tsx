@@ -92,7 +92,10 @@ export function AppSidebar() {
         </SidebarMenu>
         <NavUser />
       </SidebarFooter>
-      <SidebarRail />
+      <SidebarRail
+        aria-label="Afficher ou masquer la barre latérale"
+        title="Afficher ou masquer la barre latérale"
+      />
     </Sidebar>
   );
 }
