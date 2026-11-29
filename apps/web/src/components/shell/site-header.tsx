@@ -17,7 +17,10 @@ export function SiteHeader({ onSearch }: { onSearch: () => void }) {
     <header className="@container/header sticky top-0 z-10 h-12 shrink-0 rounded-t-xl border-b bg-card px-4">
       <div className="@[42rem]/header:grid flex h-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
+          <SidebarTrigger
+            aria-label="Afficher ou masquer la barre latérale"
+            className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground"
+          />
           <AppBreadcrumb />
         </div>
         <Button

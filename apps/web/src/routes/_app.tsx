@@ -25,9 +25,9 @@ function AppLayout() {
       {/* La carte du contenu, plus claire que la barre dans les deux thèmes. */}
       <SidebarInset className="bg-card">
         <SiteHeader onSearch={() => setPaletteOpen(true)} />
-        <main className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col">
           <Outlet />
-        </main>
+        </div>
       </SidebarInset>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </SidebarProvider>

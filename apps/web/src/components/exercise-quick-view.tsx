@@ -64,7 +64,7 @@ function Contenu({ slug }: { slug: string }) {
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 sm:grid-cols-2">
-        <ExerciseGif name={e.nom} src={e.gif} />
+        <ExerciseGif name={e.nom} src={e.gif} still={e.image} />
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <span className="text-muted-foreground text-xs">Muscles</span>

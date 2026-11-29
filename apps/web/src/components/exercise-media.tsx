@@ -36,24 +36,34 @@ export function ExerciseThumb({
   );
 }
 
-/** L'animation de l'exercice, carrée comme les GIF du catalogue. */
+/**
+ * L'animation de l'exercice, carrée comme les GIF du catalogue. Sous `prefers-reduced-motion`,
+ * l'image fixe la remplace : un GIF ne se met pas en pause.
+ */
 export function ExerciseGif({
   name,
   src,
+  still,
   className,
 }: {
   name: string;
   src?: string | null;
+  still?: string | null;
   className?: string;
 }) {
   const cadre = cn("aspect-square w-full rounded-lg", className);
   if (src)
     return (
-      <img
-        src={src}
-        alt={`Animation : ${name}`}
-        className={cn(cadre, "border bg-white object-contain")}
-      />
+      <picture>
+        {still && <source media="(prefers-reduced-motion: reduce)" srcSet={still} />}
+        <img
+          src={src}
+          alt={`Animation : ${name}`}
+          loading="lazy"
+          decoding="async"
+          className={cn(cadre, "border bg-white object-contain")}
+        />
+      </picture>
     );
   return (
     <div

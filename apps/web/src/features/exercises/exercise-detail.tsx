@@ -213,7 +213,7 @@ export function ExerciseLook({ exercise }: { exercise: ExerciceDetail }) {
           <CardDescription>{exercise.equipement}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ExerciseGif name={exercise.nom} src={exercise.gif} />
+          <ExerciseGif name={exercise.nom} src={exercise.gif} still={exercise.image} />
         </CardContent>
       </Card>
       <Card size="sm">

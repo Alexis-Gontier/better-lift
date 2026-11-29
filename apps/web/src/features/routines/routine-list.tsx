@@ -259,7 +259,8 @@ export function RoutineList() {
     <>
       <InputGroup>
         <InputGroupInput
-          placeholder="Rechercher une routine ou un exercice…"
+          placeholder="Rechercher…"
+          aria-label="Rechercher une routine ou un exercice"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
